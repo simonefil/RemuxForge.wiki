@@ -111,6 +111,33 @@ Manual crop affects only visual analysis. It does not modify the output video.
 
 Use it when source and language releases have different visible geometry. Empty or `0:0:0:0` disables the crop.
 
+## Subtitle Canvas Rewrite
+
+Use subtitle canvas rewrite when importing bitmap subtitles from a language release whose video geometry differs from the source/output video, for example 16:9 pillarboxed language video imported into a 4:3 source.
+
+```bash
+--subtitle-canvas-rewrite
+```
+
+The option is explicit and disabled by default. In the current implementation it applies only to imported PGS subtitles.
+
+Important behavior:
+
+- it uses geometry already produced by Frame-sync or Deep Analysis;
+- it does not run a separate ffmpeg geometry fallback;
+- it does not scale or decode subtitle bitmaps;
+- it rewrites PGS canvas size, object coordinates and window definitions when the active area fits the output canvas;
+- if a single display-set would overflow the output canvas but its bounding box fits, RemuxForge clamps only that display-set inside the canvas;
+- if the transformation is unsafe, the subtitle track is left unchanged and a warning is logged.
+
+Typical command:
+
+```bash
+RemuxForge.Cli --mode remux -s "D:\Source" -l "D:\Lang" -t ita -d "D:\Out" -fs --subtitle-canvas-rewrite
+```
+
+If Deep Analysis has already cut PGS subtitles according to an edit map, canvas rewrite runs after that subtitle timeline rewrite.
+
 ## Audio Source Fill
 
 Audio source fill replaces missing imported audio portions with an audio segment already present in the source file.
@@ -130,4 +157,3 @@ Required:
 | `start` | Imported audio starts late |
 | `end` | Imported audio ends early |
 | `insert-silence` | Deep Analysis would insert silence |
-

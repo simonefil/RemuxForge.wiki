@@ -59,10 +59,12 @@ Right-click an episode or press `Enter`:
 |------|----------|
 | Folders | Source, language, destination, overwrite source, recursive search |
 | Language and Tracks | Target language, audio codec, source audio/subtitle retention, audio-only/sub-only |
-| Synchronization | Speed correction, frame-sync, Deep Analysis, manual delay, analysis crop |
+| Synchronization | Speed correction, frame-sync, Deep Analysis, subtitle canvas rewrite, manual delay, analysis crop |
 | Matching | Regex pattern and file extensions |
 | Audio post-processing | Format, scope, source fill, 24-bit to 16-bit, normalization, renaming |
 | Video post-processing | Encoding profile |
+
+`Subtitle canvas rewrite` is an explicit remux option for imported bitmap subtitles. It currently targets PGS subtitles and uses the geometry produced by Frame-sync or Deep Analysis to rewrite canvas/coordinates when safe.
 
 ## Split Workflow
 
@@ -92,4 +94,3 @@ Right-click an episode or press `Enter`:
 | Theme | Select the WebUI theme |
 
 Use [Troubleshooting](Troubleshooting) when scans, tool detection or analysis fail.
-

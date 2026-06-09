@@ -137,6 +137,18 @@ Choose one:
 
 See [Synchronization](Synchronization) before using Deep Analysis or speed correction on complex sources.
 
+## Bitmap Subtitle Geometry
+
+If imported PGS subtitles come from a release with different visible geometry, enable subtitle canvas rewrite:
+
+```bash
+--subtitle-canvas-rewrite
+```
+
+This is useful for cases such as PGS subtitles authored on a 16:9 pillarboxed language video while the source/output video is 4:3. RemuxForge uses the geometry already detected by Frame-sync or Deep Analysis, rewrites PGS canvas/coordinates when safe, and leaves the track unchanged if the transformation would require bitmap scaling.
+
+See [Synchronization](Synchronization#subtitle-canvas-rewrite) for details.
+
 ## Audio Processing
 
 Convert imported audio to FLAC:
@@ -162,4 +174,3 @@ Apply a configured encoding profile after merge:
 ```
 
 See [Video Encoding](Video-Encoding).
-

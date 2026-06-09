@@ -48,6 +48,7 @@ This page is a lookup reference. For guided usage, see [CLI Guide](CLI-Guide).
 | | `--no-speed-correction` | Alias for `--speed-correction off` |
 | | `--analysis-crop-source-px <L:R:T:B>` | Manual source crop for analysis |
 | | `--analysis-crop-lang-px <L:R:T:B>` | Manual language crop for analysis |
+| | `--subtitle-canvas-rewrite` | Rewrite imported bitmap subtitle canvas/coordinates when analysis geometry allows it |
 | `-ad` | `--audio-delay <ms>` | Manual audio delay |
 | `-sd` | `--subtitle-delay <ms>` | Manual subtitle delay |
 | | `--audio-source-fill-threshold-ms <ms>` | Threshold for source fill |

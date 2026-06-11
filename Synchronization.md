@@ -113,30 +113,64 @@ Use it when source and language releases have different visible geometry. Empty 
 
 ## Subtitle Canvas Rewrite
 
-Use subtitle canvas rewrite when importing bitmap subtitles from a language release whose video geometry differs from the source/output video, for example 16:9 pillarboxed language video imported into a 4:3 source.
+Use subtitle canvas rewrite when importing subtitles from a language release whose video geometry differs from the source/output video.
+
+This includes both:
+
+- different canvas or display resolutions, for example 4K language subtitles imported into a 1080p source, or 720p language subtitles imported into a 1080p source;
+- different visible active areas, crop or aspect ratio, for example 16:9 pillarboxed language video imported into a 4:3 source.
 
 ```bash
 --subtitle-canvas-rewrite
 ```
 
-The option is explicit and disabled by default. In the current implementation it applies only to imported PGS subtitles.
+The option is explicit and disabled by default. It is intentionally tied to visual analysis: RemuxForge uses geometry already produced by Frame-sync or Deep Analysis and does not run a separate ffmpeg geometry fallback. If no usable analysis geometry exists, the option is ignored with a warning.
 
-Important behavior:
+It does not crop, scale or re-encode the final video. It only rewrites imported subtitle tracks when the subtitle format can be transformed safely.
 
-- it uses geometry already produced by Frame-sync or Deep Analysis;
-- it does not run a separate ffmpeg geometry fallback;
-- it does not scale or decode subtitle bitmaps;
-- it rewrites PGS canvas size, object coordinates and window definitions when the active area fits the output canvas;
+Supported formats:
+
+| Format | What is rewritten |
+|--------|-------------------|
+| PGS/SUP | PCS canvas size, object coordinates, object crop fields, WDS windows and, when required, ODS bitmap objects |
+| ASS/SSA | `PlayResX`, `PlayResY`, optional layout resolution, style margins, style scale fields, `\pos`, `\org`, `\move`, rectangular/vector clips, drawing paths and selected size-related override tags |
+| VobSub IDX/SUB | IDX `size`, `org`, `scale`, `align`, timestamp/filepos entries, SPU `SET_DAREA`, `SET_DSPXA` and 2-bit RLE bitmap data when scaling is required |
+
+PGS behavior:
+
+- when source/language active areas have different sizes, RemuxForge decodes, scales and re-encodes PGS object bitmaps while preserving palette indices;
+- it does not use RGBA antialiasing or palette quantization;
 - if a single display-set would overflow the output canvas but its bounding box fits, RemuxForge clamps only that display-set inside the canvas;
-- if the transformation is unsafe, the subtitle track is left unchanged and a warning is logged.
+- if a display-set bounding box is larger than the output canvas, the track is left unchanged.
+
+ASS/SSA behavior:
+
+- coordinate rewrite happens in script space, not raw video pixel space;
+- missing `PlayResX`/`PlayResY` falls back to the analyzed display/canvas size and is reported;
+- `ScaledBorderAndShadow` is respected, with modern ASS/libass behavior used as the default when the field is absent;
+- non-uniform scaling with rotation or shear override tags is treated as unsafe, because a simple coordinate rewrite cannot preserve the intended affine transform.
+
+VobSub behavior:
+
+- the `.idx` file is the primary extracted file and the `.sub` sidecar is kept in sync;
+- RemuxForge rewrites each SUB block according to IDX file positions and then updates filepos entries;
+- when scaling is required, DVD SPU top/bottom fields are decoded, scaled as 2-bit indexed bitmap data and re-encoded;
+- unsupported SPU commands or invalid PES size updates leave the track unchanged.
+
+Important processing order:
+
+1. Frame-sync or Deep Analysis produces geometry.
+2. Deep Analysis may cut/import subtitle timelines first.
+3. Subtitle canvas rewrite runs after that subtitle timeline rewrite.
+4. The rewritten subtitle file is validated before replacing the imported track path.
+
+The rewrite is non-strict by default. Unsupported or unsafe cases fall back to the current subtitle track instead of failing the whole remux, and a warning is logged.
 
 Typical command:
 
 ```bash
 RemuxForge.Cli --mode remux -s "D:\Source" -l "D:\Lang" -t ita -d "D:\Out" -fs --subtitle-canvas-rewrite
 ```
-
-If Deep Analysis has already cut PGS subtitles according to an edit map, canvas rewrite runs after that subtitle timeline rewrite.
 
 ## Audio Source Fill
 

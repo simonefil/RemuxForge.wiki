@@ -64,7 +64,7 @@ Right-click an episode or press `Enter`:
 | Audio post-processing | Format, scope, source fill, 24-bit to 16-bit, normalization, renaming |
 | Video post-processing | Encoding profile |
 
-`Subtitle canvas rewrite` is an explicit remux option for imported bitmap subtitles. It currently targets PGS subtitles and uses the geometry produced by Frame-sync or Deep Analysis to rewrite canvas/coordinates when safe.
+`Subtitle canvas rewrite` is an explicit remux option for imported subtitles. It uses the geometry produced by Frame-sync or Deep Analysis to rewrite PGS, ASS/SSA and VobSub subtitle geometry when canvas/display resolution, crop or active area differs and the transformation is safe.
 
 ## Split Workflow
 

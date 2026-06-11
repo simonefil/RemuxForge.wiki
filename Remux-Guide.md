@@ -137,15 +137,15 @@ Choose one:
 
 See [Synchronization](Synchronization) before using Deep Analysis or speed correction on complex sources.
 
-## Bitmap Subtitle Geometry
+## Subtitle Geometry Rewrite
 
-If imported PGS subtitles come from a release with different visible geometry, enable subtitle canvas rewrite:
+If imported subtitles come from a release with different video geometry, enable subtitle canvas rewrite:
 
 ```bash
 --subtitle-canvas-rewrite
 ```
 
-This is useful for cases such as PGS subtitles authored on a 16:9 pillarboxed language video while the source/output video is 4:3. RemuxForge uses the geometry already detected by Frame-sync or Deep Analysis, rewrites PGS canvas/coordinates when safe, and leaves the track unchanged if the transformation would require bitmap scaling.
+This is useful when subtitle coordinates were authored against a different canvas or visible area: for example 4K or 720p language subtitles imported into a 1080p source, or subtitles authored on a 16:9 pillarboxed language video while the source/output video is 4:3. RemuxForge uses the geometry already detected by Frame-sync or Deep Analysis and can rewrite imported PGS, ASS/SSA and VobSub subtitle geometry when safe. Unsafe cases fall back to the current subtitle track with a warning.
 
 See [Synchronization](Synchronization#subtitle-canvas-rewrite) for details.
 

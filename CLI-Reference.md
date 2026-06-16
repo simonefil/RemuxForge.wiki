@@ -6,13 +6,13 @@ This page is a lookup reference. For guided usage, see [CLI Guide](CLI-Guide).
 
 | Short | Long | Description |
 |-------|------|-------------|
-| | `--mode remux|split` | Required operating mode |
+| | `--mode remux\|split` | Required operating mode |
 | `-r` | `--recursive` | Search in subfolders |
 | `-nr` | `--no-recursive` | Disable recursive search |
 | `-ext` | `--extensions <list>` | Extensions to scan. Default: `mkv` |
 | `-n` | `--dry-run` | Show planned actions without writing files |
 | `-h` | `--help` | Show built-in help |
-| | `--lang en|it` | UI/CLI language for this run |
+| | `--lang en\|it` | UI/CLI language for this run |
 | `-mkv` | `--mkvmerge-path <path>` | Custom `mkvmerge` path |
 
 ## Remux Required Parameters
@@ -115,6 +115,6 @@ Choose exactly one:
 | `--source-raw <file>` | Alternate PTS source, single-file only |
 | `--output-dir <path>` | Output folder |
 | `--output-template <tpl>` | Custom output naming template |
-| `--snap off|before|after|nearest` | Snap start to keyframe |
+| `--snap off\|before\|after\|nearest` | Snap start to keyframe |
 | `--force` | Overwrite existing output |
 | `--log <file>` | Duplicate stdout to log file |

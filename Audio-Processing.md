@@ -71,22 +71,7 @@ FLAC compression default is `8`.
 
 These values are configurable from the WebUI under **Settings > Audio** or in `appsettings.json`.
 
-## Track Renaming
-
-```bash
---audio-rename-scope disabled|lang|all
-```
-
-Generated names include codec, layout, sample rate and bitrate or bit depth when available.
-
-Examples:
-
-| Track | Example name |
-|-------|--------------|
-| Original DTS | `DTS 5.1 24bit/48kHz` |
-| Processed FLAC | `FLAC 5.1 24bit/48kHz` |
-| Processed AAC | `AAC 5.1 48kHz 768kbps` |
-| Processed Opus | `Opus 5.1 48kHz 510kbps` |
+Track title edits are handled by [Metadata Edit Guide](Metadata-Edit-Guide), not by Remux audio processing.
 
 ## Deep Analysis Requirement
 
@@ -99,4 +84,3 @@ Use:
 ```
 
 or another supported format.
-

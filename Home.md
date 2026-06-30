@@ -18,7 +18,7 @@ Use this wiki when you need operational details that do not belong in the reposi
 |------|------|
 | Import audio or subtitles from another release | [Remux Guide](Remux-Guide) |
 | Choose between direct merge, speed correction, frame-sync and Deep Analysis | [Synchronization](Synchronization) |
-| Convert, normalize or rename audio tracks | [Audio Processing](Audio-Processing) |
+| Convert or normalize audio tracks during remux | [Audio Processing](Audio-Processing) |
 | Re-encode the merged video with a configured profile | [Video Encoding](Video-Encoding) |
 | Cut MKV files by chapter pattern, explicit ranges, split points or trim | [Split Guide](Split-Guide) |
 

@@ -348,14 +348,16 @@ Available functions:
 
 Tag operations are limited to UI-managed tags. XML-free arbitrary tag editing is not exposed.
 
-Allowed tag names include:
+Tag availability depends on the target scope:
 
-```text
-TITLE, SUBTITLE, DESCRIPTION, COMMENT, SUMMARY, SYNOPSIS,
-DATE_RELEASED, GENRE, PART_NUMBER, PART_TOTAL, DIRECTOR,
-PRODUCER, WRITTEN_BY, COMPOSER, ENCODER, SOURCE, LANGUAGE,
-ORIGINAL_MEDIA_TYPE
-```
+| Tag scope | Writable tags |
+|-----------|---------------|
+| File/container | `TITLE`, `SUBTITLE`, `DESCRIPTION`, `COMMENT`, `SUMMARY`, `SYNOPSIS`, `DATE_RELEASED`, `GENRE`, `PART_NUMBER`, `PART_TOTAL`, `DIRECTOR`, `PRODUCER`, `WRITTEN_BY`, `COMPOSER`, `ENCODER`, `SOURCE`, `LANGUAGE`, `ORIGINAL_MEDIA_TYPE` |
+| Video, audio and subtitle tracks | `TITLE`, `SUBTITLE`, `DESCRIPTION`, `COMMENT`, `LANGUAGE` |
+
+Container-only tags such as `SOURCE`, `ENCODER`, `COMPOSER`, `PRODUCER`, `SUMMARY` and `SYNOPSIS` cannot be written on individual tracks. Use `DESCRIPTION`, `COMMENT` or `SUBTITLE` for track-level notes.
+
+Language tag values must be ISO 639-2 codes when written, for example `eng`, `ita`, `jpn` or `und`. MediaInfo may expose current track language tokens as shorter values such as `en`, `it` or `ja`, so convert them explicitly when writing `LANGUAGE`.
 
 Examples:
 
@@ -368,7 +370,16 @@ THEN Set tag TITLE on File = [file_stem]
 ```text
 Apply to: Audio
 WHEN Audio language equals ja
-THEN Set tag LANGUAGE on Current track = Japanese
+THEN Set tag LANGUAGE on Current track = jpn
+```
+
+Convert common two-letter values with chained functions when needed:
+
+```text
+Apply to: Audio
+WHEN Audio language is not empty
+THEN Set tag LANGUAGE on Current track =
+  {[audio_language]:ToLower():Replace("en","eng"):Replace("it","ita"):Replace("ja","jpn")}
 ```
 
 ## Preview and Diff
@@ -440,7 +451,7 @@ Open F4
 Select: Subtitle track 1
 Edit subtitle_language
 Current: und
-New: it
+New: ita
 Edit subtitle_title
 Current:
 New: it - Full
@@ -683,7 +694,7 @@ The WebUI writes presets for you, but CLI users can inspect the JSON shape.
 
 ```json
 {
-  "SchemaVersion": 3,
+  "SchemaVersion": 4,
   "Name": "Anime audio and subtitles",
   "Description": "Normalize titles and remove duplicate lossy audio",
   "Rules": [

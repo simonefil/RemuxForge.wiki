@@ -116,7 +116,7 @@ Bulk Rename is opened from Metadata mode with `F11`. It uses a floating window a
 | Menu | Purpose |
 |------|---------|
 | Tool paths | Configure MKVToolNix, ffmpeg, ffprobe, MediaInfo and temp folder |
-| Audio | FLAC compression and AAC/Opus bitrate defaults |
+| Audio | FLAC compression and AAC/Opus/AC-3 bitrate defaults |
 | Encoding profiles | Add, edit or delete video encoding profiles |
 | Advanced | Sync tuning, Deep Analysis tuning, timeouts and hardware acceleration |
 | Theme | Select the WebUI theme |

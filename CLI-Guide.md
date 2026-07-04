@@ -74,6 +74,12 @@ Process imported audio to FLAC:
 RemuxForge.Cli --mode remux -s "D:\EN" -l "D:\IT" -t ita --audio-format flac --audio-scope lang -d "D:\Out" -fs
 ```
 
+Process all eligible audio to AC-3:
+
+```bash
+RemuxForge.Cli --mode remux -s "D:\EN" -l "D:\IT" -t ita --audio-format ac3 --audio-scope all -d "D:\Out" -fs
+```
+
 Rewrite imported subtitle geometry:
 
 ```bash

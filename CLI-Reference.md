@@ -76,7 +76,7 @@ This page is a lookup reference. For guided usage, see [CLI Guide](CLI-Guide).
 
 | Short | Long | Description |
 |-------|------|-------------|
-| | `--audio-format <fmt>` | `flac`, `lpcm`, `aac`, `opus` |
+| | `--audio-format <fmt>` | `flac`, `lpcm`, `aac`, `opus`, `ac3` |
 | | `--audio-scope <scope>` | `disabled`, `lang`, `all` |
 | | `--audio-24-to-16` | Convert 24-bit to 16-bit for FLAC/LPCM |
 | | `--audio-peak-normalize` | Peak normalization |

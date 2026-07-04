@@ -163,6 +163,12 @@ Process all audio tracks:
 --audio-format opus --audio-scope all
 ```
 
+Convert all eligible audio tracks to AC-3:
+
+```bash
+--audio-format ac3 --audio-scope all
+```
+
 See [Audio Processing](Audio-Processing).
 
 ## Video Encoding

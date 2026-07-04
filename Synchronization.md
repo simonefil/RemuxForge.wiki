@@ -81,6 +81,12 @@ If it produces cut/insert operations on imported audio, an output audio format i
 --audio-format flac --audio-scope lang
 ```
 
+Any supported output format can be used, including AC-3:
+
+```bash
+--audio-format ac3 --audio-scope lang
+```
+
 Diagnostics:
 
 ```bash

@@ -5,7 +5,7 @@ Audio processing runs during remux. It can target only imported language tracks 
 ## Enable Processing
 
 ```bash
---audio-format flac|lpcm|aac|opus
+--audio-format flac|lpcm|aac|opus|ac3
 --audio-scope disabled|lang|all
 ```
 
@@ -25,8 +25,11 @@ If `--audio-format` is set without `--audio-scope`, the CLI uses `all`.
 | `lpcm` | lossless |
 | `aac` | lossy |
 | `opus` | lossy |
+| `ac3` | lossy |
 
 Atmos/DTS:X tracks can be copied but are not processed.
+
+AC-3 uses the native FFmpeg `ac3` encoder. It supports mono, stereo and surround layouts up to 5.1; sources above 5.1 are downmixed to 5.1 and encoded with the 5.1 bitrate preset. Supported sample rates are 32 kHz, 44.1 kHz and 48 kHz; unsupported source rates are resampled to 48 kHz.
 
 ## Common Commands
 
@@ -40,6 +43,12 @@ Convert all eligible tracks to Opus:
 
 ```bash
 --audio-format opus --audio-scope all
+```
+
+Convert all eligible tracks to AC-3:
+
+```bash
+--audio-format ac3 --audio-scope all
 ```
 
 Downconvert 24-bit to 16-bit for FLAC/LPCM:
@@ -66,10 +75,13 @@ Enable peak normalization:
 | Opus | stereo | 256 kbps |
 | Opus | 5.1 | 510 kbps |
 | Opus | 7.1 | 768 kbps |
+| AC-3 | mono | 192 kbps |
+| AC-3 | stereo | 384 kbps |
+| AC-3 | 5.1 / downmix | 640 kbps |
 
 FLAC compression default is `8`.
 
-These values are configurable from the WebUI under **Settings > Audio** or in `appsettings.json`.
+These values are configurable from the WebUI under **Settings > Audio** or in `appsettings.json`. AC-3 bitrate values must be one of the valid A/52 rates: `32`, `40`, `48`, `56`, `64`, `80`, `96`, `112`, `128`, `160`, `192`, `224`, `256`, `320`, `384`, `448`, `512`, `576`, `640` kbps.
 
 Track title edits are handled by [Metadata Edit Guide](Metadata-Edit-Guide), not by Remux audio processing.
 

@@ -25,6 +25,7 @@ The folder is created next to the executable unless `REMUXFORGE_DATA_DIR` is set
 | `Flac` | FLAC compression level |
 | `Opus.Bitrate` | Opus bitrate per channel layout |
 | `Aac.Bitrate` | AAC bitrate per channel layout |
+| `Ac3.Bitrate` | AC-3 bitrate per supported channel group |
 | `Ui` | Theme and last selected mode |
 | `EncodingProfiles` | Video encoding profiles |
 | `Advanced` | Sync, Deep Analysis, timeout and ffmpeg tuning |
@@ -105,6 +106,13 @@ it
       "Stereo": 256,
       "Surround51": 768,
       "Surround71": 1024
+    }
+  },
+  "Ac3": {
+    "Bitrate": {
+      "Mono": 192,
+      "Stereo": 384,
+      "Surround51": 640
     }
   },
   "Ui": {

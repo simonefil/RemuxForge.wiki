@@ -67,6 +67,7 @@ everforest
 ```text
 remux
 split
+metadata
 ```
 
 `Ui.Language` stores the default UI/CLI language:

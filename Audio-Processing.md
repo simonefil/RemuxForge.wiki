@@ -77,7 +77,7 @@ Enable peak normalization:
 | Opus | 7.1 | 768 kbps |
 | AC-3 | mono | 192 kbps |
 | AC-3 | stereo | 384 kbps |
-| AC-3 | 5.1 / downmix | 640 kbps |
+| AC-3 | 5.1 | 640 kbps |
 
 FLAC compression default is `8`.
 

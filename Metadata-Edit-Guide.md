@@ -31,11 +31,12 @@ Dangerous structural fields are readable but not editable, for example segment U
 3. Choose recursive scan when subfolders should be included.
 4. Choose output policy: overwrite source files or write to an output folder.
 5. Press `F5` to scan `.mkv` files.
-6. Press `F3` to open the preset editor.
-7. Create or select a preset.
-8. Press `F6` to analyze. Analysis is a full simulation and does not write files.
-9. Review the preview panel.
-10. Press `F9` to apply selected file or `F10` to apply all analyzed files.
+6. Optional: press `F4` to manually edit editable metadata fields and managed tags on the selected file.
+7. Press `F3` to open the preset editor.
+8. Create or edit a preset.
+9. Press `F6` to analyze. Analysis is a full simulation and does not write files.
+10. Review the preview panel.
+11. Press `F9` to apply selected file or `F10` to apply all analyzed files.
 
 Output policy is not stored inside the preset. The same preset can be used for overwrite or output-folder runs.
 
@@ -73,12 +74,14 @@ The preset editor is opened with `F3`.
 
 | Area | Purpose |
 |------|---------|
-| Preset bar | Select existing preset, create a new one, save, delete or use the preset |
+| Preset bar | Select existing preset, create a new one, save or delete |
 | Rules list | Ordered rules in the pipeline |
 | Rule editor | Description, target scope, WHEN conditions and THEN operations |
-| Context panel | Help, real MediaInfo values, token browser and function browser |
+| Context panel | Contextual help, token browser and function browser with examples |
 
 Every rule needs a description. The description is shown later in preview details, so write it as the reason for the change, for example `Audio ITA lossless title`.
+
+The active preset for analysis is selected in the main Metadata toolbar. The preset editor edits JSON presets; it does not apply them directly to the current batch.
 
 ## Rule Target Scope
 
@@ -381,6 +384,81 @@ The simulated detail uses colors:
 | Red | Removed tag/field or removed track |
 
 Open the mapped MediaInfo detail to inspect container, video, audio and subtitle fields through the same selector layout. In simulated mode, hovering changed values shows which rule produced the change.
+
+## Manual Edit
+
+Manual edit is opened with `F4` after scanning and selecting a file. It is separate from presets and from the rule pipeline.
+
+Use it for one-off corrections that should not become reusable rules:
+
+| Area | Behavior |
+|------|----------|
+| Layout | Same mapped MediaInfo sheet layout used by field details |
+| Selection | Choose container, video, audio or subtitle through the sheet selectors |
+| Editing | One table shows current value and new value for editable fields |
+| Tags | Only UI-managed Matroska tags can be edited |
+| Output | Uses the current Metadata output policy: overwrite or output folder |
+| Refresh | After overwrite, the file is scanned again and the row is refreshed |
+
+Manual edit does not:
+
+- remove tracks;
+- run operations that require remux with `mkvmerge`;
+- create or change presets;
+- participate in analysis previews.
+
+Fields marked as dangerous or structural remain read-only. Examples include segment UID, previous/next UID, track number, track UID and codec ID.
+
+### Manual edit examples
+
+Correct a container title:
+
+```text
+Open F4
+Select: Container
+Edit container_title
+Current: Bleach - 001
+New: Bleach - 001 - The Day I Became a Shinigami
+Apply
+```
+
+Fix an audio track title:
+
+```text
+Open F4
+Select: Audio track 2
+Edit audio_title
+Current: FLAC 2.0 16bit/48kHz
+New: it - FLAC 2.0 16bit/48kHz
+Apply
+```
+
+Correct a subtitle language or title:
+
+```text
+Open F4
+Select: Subtitle track 1
+Edit subtitle_language
+Current: und
+New: it
+Edit subtitle_title
+Current:
+New: it - Full
+Apply
+```
+
+Add a managed tag:
+
+```text
+Open F4
+Select: Container
+Edit tag TITLE
+Current:
+New: Bleach
+Apply
+```
+
+If the selected output policy is output folder, the manual edit writes a new file there. If it is overwrite, it modifies the selected source file in place.
 
 ## Examples
 

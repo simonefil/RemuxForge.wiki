@@ -781,14 +781,3 @@ The WebUI writes presets for you, but CLI users can inspect the JSON shape.
   ]
 }
 ```
-
-Prefer creating presets through the WebUI because it validates fields, scopes, operators and tag names.
-
-## Practical Preset Design
-
-- Put broad cleanup rules first and specific rules later.
-- Use descriptions that explain the intent, because preview details show rule descriptions.
-- Use analysis before apply; analysis is the safe review step.
-- Keep output policy outside the preset.
-- Use `Remove track` only when a real track deletion is intended.
-- Prefer field tokens over raw MediaInfo names.

@@ -287,10 +287,3 @@ Rename by folder and keep source number:
 ```text
 Season 01\[1080p] Episode_01.mkv -> Season 01 - Episode 01.mkv
 ```
-
-## Safety Notes
-
-- Rename uses a two-pass operation to avoid collisions when files swap names.
-- The preview is the source of truth: do not press `Rename` until all rows are clean.
-- After a successful rename, Metadata mode refreshes the scanned list.
-- Bulk Rename only sees the files scanned in Metadata mode.

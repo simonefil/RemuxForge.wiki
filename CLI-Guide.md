@@ -5,7 +5,7 @@ Use the CLI for reproducible jobs, scripts and headless processing.
 The command always starts with:
 
 ```bash
-RemuxForge.Cli --mode remux|split
+RemuxForge.Cli --mode remux|split|metadata
 ```
 
 Use [CLI Reference](CLI-Reference) for the full option list.
@@ -15,9 +15,10 @@ Use [CLI Reference](CLI-Reference) for the full option list.
 - `--mode` is required.
 - `-n` or `--dry-run` prints planned actions without writing output.
 - `--recursive` and `--no-recursive` control folder scanning.
-- `--extensions` controls which file extensions are scanned.
+- `--extensions` controls which file extensions are scanned for remux/split. Metadata mode is `.mkv` only.
 - `--lang en|it` selects CLI language for the current run.
 - Paths with spaces should be quoted.
+- Metadata mode accepts `.mkv` files only and requires a JSON preset.
 
 ## Remux Command Shape
 
@@ -115,6 +116,60 @@ Split at points:
 RemuxForge.Cli --mode split --source "concert.mkv" --split-at "20:00,40:00"
 ```
 
+## Metadata Command Shape
+
+```bash
+RemuxForge.Cli --mode metadata --source "INPUT" --preset "PRESET.json" [output]
+```
+
+Required:
+
+| Option | Meaning |
+|--------|---------|
+| `-s`, `--source` | MKV file or folder |
+| `--preset` | JSON preset created by the Metadata preset editor |
+
+Output:
+
+| Option | Meaning |
+|--------|---------|
+| `-d`, `--destination`, `--output-dir` | Write modified files to a folder |
+| `-o`, `--overwrite` | Modify source files in place |
+
+Choose exactly one output mode for actual processing.
+
+## Common Metadata Examples
+
+Analyze without writing:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\audio-titles.json" --output-dir "D:\Out" -n
+```
+
+Write to an output folder and preserve subfolders:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\anime-cleanup.json" --output-dir "D:\Out" --recursive --preserve-folder-structure
+```
+
+Flatten output folder:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\anime-cleanup.json" --output-dir "D:\Out" --no-preserve-folder-structure
+```
+
+Overwrite source files:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\audio-titles.json" --overwrite
+```
+
+Single file:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series\Bleach - 001.mkv" --preset "D:\Presets\container-title.json" --overwrite
+```
+
 ## When to Use Dry Run
 
 Use `-n` when checking:
@@ -123,10 +178,17 @@ Use `-n` when checking:
 - selected language tracks;
 - source tracks retained or removed;
 - split segment boundaries;
-- output file names.
+- output file names;
+- metadata rule matches and planned metadata changes.
 
 Example:
 
 ```bash
 RemuxForge.Cli --mode split --source "disc1.mkv" --pattern "5,5,5,6" --output-dir "D:\Out" -n
+```
+
+Metadata dry run:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\anime-cleanup.json" --output-dir "D:\Out" -n
 ```

@@ -14,6 +14,8 @@
 - [Audio Processing](Audio-Processing)
 - [Video Encoding](Video-Encoding)
 - [Split Guide](Split-Guide)
+- [Bulk Rename Guide](Bulk-Rename-Guide)
+- [Metadata Edit Guide](Metadata-Edit-Guide)
 
 ## Reference
 

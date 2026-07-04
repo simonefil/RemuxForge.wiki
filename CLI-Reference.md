@@ -6,10 +6,10 @@ This page is a lookup reference. For guided usage, see [CLI Guide](CLI-Guide).
 
 | Short | Long | Description |
 |-------|------|-------------|
-| | `--mode remux\|split` | Required operating mode |
+| | `--mode remux\|split\|metadata` | Required operating mode |
 | `-r` | `--recursive` | Search in subfolders |
 | `-nr` | `--no-recursive` | Disable recursive search |
-| `-ext` | `--extensions <list>` | Extensions to scan. Default: `mkv` |
+| `-ext` | `--extensions <list>` | Extensions to scan for remux/split. Default: `mkv`. Metadata mode is `.mkv` only |
 | `-n` | `--dry-run` | Show planned actions without writing files |
 | `-h` | `--help` | Show built-in help |
 | | `--lang en\|it` | UI/CLI language for this run |
@@ -117,3 +117,22 @@ Choose exactly one:
 | `--snap off\|before\|after\|nearest` | Snap start to keyframe |
 | `--force` | Overwrite existing output |
 | `--log <file>` | Duplicate stdout to log file |
+
+## Metadata Required Parameters
+
+| Short | Long | Description |
+|-------|------|-------------|
+| `-s` | `--source <path>` | Source MKV file or folder |
+| | `--preset <json>` | Metadata JSON preset |
+
+## Metadata Output
+
+| Short | Long | Description |
+|-------|------|-------------|
+| `-d` | `--destination <path>` | Output folder |
+| | `--output-dir <path>` | Alias for destination |
+| `-o` | `--overwrite` | Modify source files in place |
+| | `--preserve-folder-structure` | Preserve relative source folders under output dir |
+| | `--no-preserve-folder-structure` | Write all output files directly under output dir |
+
+Metadata mode accepts `.mkv` input only. The preset contains only the rule pipeline; output policy is selected by CLI options or by the WebUI runtime controls.

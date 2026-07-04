@@ -1,6 +1,6 @@
 # RemuxForge Wiki
 
-RemuxForge is a cross-platform tool for advanced MKV remuxing and splitting.
+RemuxForge is a cross-platform tool for advanced MKV remuxing, splitting, bulk rename and metadata editing.
 
 Use this wiki when you need operational details that do not belong in the repository README: installation variants, WebUI workflow, CLI usage, synchronization choices, split modes, configuration and troubleshooting.
 
@@ -21,6 +21,8 @@ Use this wiki when you need operational details that do not belong in the reposi
 | Convert or normalize audio tracks during remux | [Audio Processing](Audio-Processing) |
 | Re-encode the merged video with a configured profile | [Video Encoding](Video-Encoding) |
 | Cut MKV files by chapter pattern, explicit ranges, split points or trim | [Split Guide](Split-Guide) |
+| Preview and apply bulk filename changes | [Bulk Rename Guide](Bulk-Rename-Guide) |
+| Edit MKV container, track metadata and managed Matroska tags in bulk | [Metadata Edit Guide](Metadata-Edit-Guide) |
 
 ## Reference
 
@@ -42,6 +44,12 @@ Split by chapter groups:
 
 ```bash
 RemuxForge.Cli --mode split --source "disc1.mkv" --pattern "5,5,5,6" --output-dir "D:\Output"
+```
+
+Metadata edit with a preset:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\anime-audio-titles.json" --output-dir "D:\Output" --recursive
 ```
 
 Run the WebUI:

@@ -1,6 +1,6 @@
 # Getting Started
 
-This page is the shortest path from a fresh download to a working remux or split job.
+This page is the shortest path from a fresh download to a working remux, split or metadata job.
 
 ## Choose an Interface
 
@@ -8,12 +8,15 @@ Use the **WebUI** when you want to configure jobs interactively, inspect matched
 
 Use the **CLI** when you want repeatable commands, scripts or headless automation.
 
-Both interfaces expose the same two modes:
+The main modes are:
 
 | Mode | Use it for |
 |------|------------|
 | `remux` | Import audio/subtitles from another MKV release |
 | `split` | Cut HEVC/AVC MKV files into frame-perfect segments |
+| `metadata` | Batch-edit MKV metadata through reusable presets |
+
+Bulk Rename is available from the WebUI Metadata mode after scanning files.
 
 ## Install External Tools
 
@@ -37,14 +40,14 @@ Open:
 http://localhost:5000
 ```
 
-The WebUI remembers the last selected mode with the `Remux | Split` switch.
+The WebUI remembers the last selected mode with the `Remux | Split | Metadata` switch.
 
 ## Run the CLI
 
 The CLI always requires a mode:
 
 ```bash
-RemuxForge.Cli --mode remux|split [options]
+RemuxForge.Cli --mode remux|split|metadata [options]
 ```
 
 Show built-in help:
@@ -83,6 +86,16 @@ RemuxForge.Cli --mode split --source "disc1.mkv" --pattern "5,5,5,6" --output-di
 
 Use [Split Guide](Split-Guide) for ranges, split points, trim, chapter-per-file mode and output naming.
 
+## First Metadata Edit
+
+Create or select a preset from the WebUI Metadata preset editor, then run:
+
+```bash
+RemuxForge.Cli --mode metadata --source "D:\Series" --preset "D:\Presets\audio-titles.json" --output-dir "D:\Output" --recursive
+```
+
+Use [Metadata Edit Guide](Metadata-Edit-Guide) for preset rules, preview analysis, output policy and examples.
+
 ## Dry Run
 
 Before touching files, add:
@@ -98,4 +111,3 @@ RemuxForge.Cli --mode remux -s "D:\Series.ENG" -l "D:\Series.ITA" -t ita -d "D:\
 ```
 
 Dry run is useful for checking matching, filters and planned output without writing files.
-

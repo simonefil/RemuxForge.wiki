@@ -14,7 +14,7 @@ Open:
 http://localhost:5000
 ```
 
-Use the `Remux | Split` switch at the top to select the workflow. The selected mode is remembered.
+Use the `Remux | Split | Metadata` switch at the top to select the workflow. The selected mode is remembered.
 
 ## Remux Workflow
 
@@ -82,6 +82,34 @@ Right-click an episode or press `Enter`:
 | `F5` | Scan input |
 | `F10` | Split all prepared files |
 | `F12` | Request stop for current operation |
+
+## Metadata Workflow
+
+1. Switch to `Metadata`.
+2. Set the input file/folder, preset and output policy in the files panel header.
+3. Enable recursive scan when subfolders should be included.
+4. Press `F5` to scan `.mkv` files with MediaInfo.
+5. Press `F3` to create, edit or select a metadata preset.
+6. Press `F6` to analyze the batch. Analysis evaluates the full rule pipeline and shows the simulated result without writing files.
+7. Review the preview panel and open mapped MediaInfo details when needed.
+8. Press `F9` to apply the selected file or `F10` to apply all analyzed files.
+9. Press `Ctrl+L` to clear and return to path selection.
+
+Bulk Rename is opened from Metadata mode with `F11`. It uses a floating window and its own Rename button because filename rename is separate from metadata analysis/apply.
+
+## Metadata Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `F2` | Focus/open metadata path selection |
+| `F3` | Open metadata preset editor |
+| `F5` | Scan `.mkv` input |
+| `F6` | Analyze metadata preset against scanned files |
+| `F9` | Apply selected analyzed file |
+| `F10` | Apply all analyzed files |
+| `F11` | Open Bulk Rename window |
+| `F12` | Request stop for current operation |
+| `Ctrl+L` | Clear metadata state |
 
 ## Settings
 

@@ -1,26 +1,32 @@
-## RemuxForge
+## Start here
 
 - [Home](Home)
-- [Getting Started](Getting-Started)
 - [Installation](Installation)
 - [Docker](Docker)
 
-## Usage
+## Using the WebUI
 
-- [WebUI Guide](WebUI-Guide)
-- [CLI Guide](CLI-Guide)
-- [Remux Guide](Remux-Guide)
-- [Synchronization](Synchronization)
-- [Audio Processing](Audio-Processing)
-- [Video Encoding](Video-Encoding)
-- [Split Guide](Split-Guide)
-- [Bulk Rename Guide](Bulk-Rename-Guide)
-- [Metadata Edit Guide](Metadata-Edit-Guide)
+- [WebUI Basics](WebUI-Basics)
+- [Remux Mode](Remux-Mode)
+- [Remux Synchronization](Remux-Synchronization)
+- [Remux Audio and Video](Remux-Audio-and-Video)
+- [Split Mode](Split-Mode)
+- [Metadata Mode](Metadata-Mode)
+- [Metadata Presets](Metadata-Presets)
+- [Bulk Rename](Bulk-Rename)
+
+## Examples
+
+- [Remux](Examples-Remux)
+- [Split](Examples-Split)
+- [Metadata](Examples-Metadata)
 
 ## Reference
 
 - [CLI Reference](CLI-Reference)
-- [Configuration](Configuration)
-- [Reference](Reference)
+- [Settings](Settings-Reference)
+- [Metadata Fields](Metadata-Reference)
+- [Codecs and Languages](Codec-and-Language-Reference)
+- [Internals](Internals)
 - [Troubleshooting](Troubleshooting)
 - [Development](Development)

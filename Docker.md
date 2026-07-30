@@ -1,27 +1,22 @@
 # Docker
 
-The Docker image includes MKVToolNix, ffmpeg and MediaInfo.
+The image ships with every external tool already installed, MKVToolNix, MediaInfo and an ffmpeg 8.1 GPL build, and sets `LANG=C.UTF-8`. This is the least fiddly way to run RemuxForge on a server or NAS.
 
-## Basic Run
+Only the WebUI is containerised. `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data` are baked into the image as defaults.
 
-Adjust volume paths to your host folders:
+## Basic run
 
 ```bash
 docker run -d \
   --name remuxforge \
   -p 5000:5000 \
-  -e REMUXFORGE_PORT=5000 \
   -e REMUXFORGE_DATA_DIR=/data \
   -v /path/to/config:/data:rw \
   -v /path/to/media:/media:rw \
   draknodd/remuxforge:latest
 ```
 
-Open:
-
-```text
-http://localhost:5000
-```
+Open <http://localhost:5000>.
 
 ## Docker Compose
 
@@ -42,26 +37,64 @@ services:
       - /path/to/media:/media:rw
 ```
 
-The `user` value must match a host user with read/write permission on the mounted folders. On Linux, check it with:
+## Path mapping
+
+The file browser in the WebUI, and every path you type into a configuration field, is resolved **inside the container**. Host paths do not exist there.
+
+With the mount above, `-v /mnt/tank/media:/media`:
+
+| On your host | Type this in RemuxForge |
+|---|---|
+| `/mnt/tank/media/Series.ENG` | `/media/Series.ENG` |
+| `/mnt/tank/media/Series.ITA` | `/media/Series.ITA` |
+| `/mnt/tank/media/out` | `/media/out` |
+
+If a scan reports zero files on a path that exists on the host, this is the usual cause. Use the `[ .. ]` browse button rather than typing paths: it lists only what the container can see, so the error is visible immediately.
+
+Source and destination in Remux mode, and input and output in Metadata mode, must both be reachable inside the container. A single `-v /mnt/tank:/media` covers both with one mount and allows files to be moved between them.
+
+## File ownership and permissions
+
+RemuxForge writes output files, and by default the container runs as root, so outputs end up owned by `root` on the host.
+
+Set `user:` to your own UID/GID so new files are owned by you:
 
 ```bash
-id -u
-id -g
+id -u   # e.g. 1000
+id -g   # e.g. 1000
 ```
 
-## Environment Variables
+```yaml
+user: "1000:1000"
+```
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `REMUXFORGE_PORT` | WebUI HTTP port | `5000` |
-| `REMUXFORGE_DATA_DIR` | Configuration/data directory | executable directory |
-| `REMUXFORGE_LOG_FILE` | Optional log file path | disabled |
+That user must have read/write access to every mounted path. Including `/data`, which is written on first launch. If the container exits immediately or the log complains it cannot save settings, `/data` ownership is the first thing to check:
 
-## NVIDIA GPU Decode
+```bash
+sudo chown -R 1000:1000 /path/to/config
+```
 
-GPU support is used only for ffmpeg video decoding during analysis. It does not enable hardware video encoding.
+Remux mode's **Overwrite source** and Metadata mode's **Overwrite** need *write* access to the media mount, not just read. Mount it `:rw` if you intend to use them; mount it `:ro` if you want a hard guarantee that originals cannot be touched.
 
-Install NVIDIA Container Toolkit on the host, then run:
+## Environment variables
+
+| Variable | Description | Default in the image |
+|---|---|---|
+| `REMUXFORGE_PORT` | WebUI HTTP port inside the container | `5000` |
+| `REMUXFORGE_DATA_DIR` | Parent directory for `.remux-forge` | `/data` |
+| `REMUXFORGE_LOG_FILE` | Write a log file to this path | disabled |
+
+To publish on a different host port, remap rather than changing the internal port: `-p 8080:5000`.
+
+Point `REMUXFORGE_LOG_FILE` inside a mounted volume (for example `/data/remuxforge.log`) if you want the log to survive container restarts.
+
+## GPU decode for analysis
+
+Hardware acceleration is used **only for ffmpeg video decoding during Frame-sync and Deep analysis**. Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`).
+
+It is relevant when running Deep analysis on many episodes. It has no effect on a plain remux.
+
+**NVIDIA**: install the NVIDIA Container Toolkit on the host, then:
 
 ```bash
 docker run -d \
@@ -69,28 +102,47 @@ docker run -d \
   --gpus all \
   -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video \
   -p 5000:5000 \
-  -e REMUXFORGE_PORT=5000 \
   -e REMUXFORGE_DATA_DIR=/data \
   -v /path/to/config:/data:rw \
   -v /path/to/media:/media:rw \
   draknodd/remuxforge:latest
 ```
 
-Enable **Hardware Acceleration** in the WebUI advanced settings.
-
-## Intel/AMD VAAPI Decode
+**Intel / AMD (VAAPI)**: pass the render device through:
 
 ```bash
 docker run -d \
   --name remuxforge \
   --device /dev/dri:/dev/dri \
   -p 5000:5000 \
-  -e REMUXFORGE_PORT=5000 \
   -e REMUXFORGE_DATA_DIR=/data \
   -v /path/to/config:/data:rw \
   -v /path/to/media:/media:rw \
   draknodd/remuxforge:latest
 ```
 
-Enable **Hardware Acceleration** in the WebUI advanced settings.
+In both cases you then have to enable it in the app: **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration**. Passing the device through is not enough on its own.
 
+## Verifying the image
+
+```bash
+docker exec remuxforge mkvmerge --version
+docker exec remuxforge ffmpeg -version
+docker exec remuxforge mediainfo --version
+```
+
+All three should answer. Then confirm in the app under **Settings ▸ Tool paths** that everything reads `[OK]`.
+
+## Updating
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Your settings and presets live in the `/data` volume and survive the replacement.
+
+## Next
+
+- [WebUI Basics](WebUI-Basics): the interface, menus and keyboard shortcuts
+- [Troubleshooting](Troubleshooting): scan finds nothing, permission denied on output

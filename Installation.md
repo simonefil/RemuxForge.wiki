@@ -1,96 +1,184 @@
 # Installation
 
-## External Requirements
+This page covers installation from a downloaded archive. To run a container instead, see [Docker](Docker); the image already contains every external tool.
 
-Install these tools or use the Docker image where they are preinstalled:
+## 1. Install the external tools
 
-| Tool | Commands used by RemuxForge |
-|------|-----------------------------|
-| MKVToolNix | `mkvmerge`, `mkvextract`, `mkvpropedit` |
-| ffmpeg | `ffmpeg`, `ffprobe` |
-| MediaInfo CLI | `mediainfo` |
+RemuxForge drives three external toolsets. It does not bundle them.
 
-On Linux, the system locale must be UTF-8.
+| Tool | Executables RemuxForge calls | Used for | Must be installed manually |
+|---|---|---|---|
+| [MKVToolNix](https://mkvtoolnix.download/) | `mkvmerge`, `mkvextract`, `mkvpropedit` | all muxing, track extraction and in-place metadata edits | yes |
+| [ffmpeg](https://ffmpeg.org/) | `ffmpeg`, `ffprobe` | frame extraction for analysis, audio conversion, video re-encoding | only on macOS |
+| [MediaInfo CLI](https://mediaarea.net/en/MediaInfo) | `mediainfo` | reading track properties and the metadata catalogue | yes |
 
-Tool paths are auto-detected from `PATH`. They can also be set in the WebUI under **Settings > Tool paths**.
+**ffmpeg and ffprobe are downloaded automatically on Windows x64, Linux x64 and Linux ARM64** when they are not found. This happens in two ways:
 
-## Supported Builds
+- On demand, using the `[ Download ]` button in **Settings ▸ Tool paths**.
+- Automatically during a job. Remux and Split both request ffmpeg with download permitted, so the first run fetches it if it is missing.
+
+The build is stored inside the data directory and the resolved paths are saved to the configuration. If `24bit -> 16bit` conversion is requested and the managed build lacks `libsoxr`, a build that supports it is fetched instead.
+
+**On macOS automatic download is disabled.** Install ffmpeg manually (`brew install ffmpeg`) or set the path in Settings ▸ Tool paths.
+
+MKVToolNix and MediaInfo are never downloaded and must always be installed manually. RemuxForge does detect them on `PATH`, derives `mkvextract` from the `mkvmerge` location, and saves what it finds.
+
+> **Install the MediaInfo *CLI* package, not the GUI application.** The GUI does not provide the `mediainfo` executable, and Metadata mode cannot scan without it.
+
+Installing everything up front is still the simplest route, and it is required on macOS:
+
+```bash
+# Debian / Ubuntu
+sudo apt install mkvtoolnix ffmpeg mediainfo
+
+# Fedora
+sudo dnf install mkvtoolnix ffmpeg mediainfo
+
+# Arch
+sudo pacman -S mkvtoolnix-cli ffmpeg mediainfo
+
+# macOS (Homebrew)
+brew install mkvtoolnix ffmpeg media-info
+
+# Windows (winget)
+winget install MoritzBunkus.MKVToolNix
+winget install Gyan.FFmpeg
+winget install MediaArea.MediaInfo.CLI
+```
+
+On **Linux the system locale must be UTF-8**, otherwise filenames and track titles containing non-ASCII characters are mangled. Check with `locale`; if `LANG` is `POSIX` or `C`, set something like `LANG=en_US.UTF-8`.
+
+## 2. Download the right archive
 
 | Platform | Architectures |
-|----------|---------------|
+|---|---|
 | Windows | x64 |
 | Linux | x64, ARM64 |
 | macOS | x64, ARM64 |
 | Docker | x64 |
 
-## CLI Archive
+Two archives are published per platform on the [releases page](https://github.com/simonefil/RemuxForge/releases):
 
-Download the CLI archive for your platform from the [releases page](https://github.com/simonefil/RemuxForge/releases), extract it and run:
+- **`RemuxForge.Web`**: the browser interface, documented throughout this wiki.
+- **`RemuxForge.Cli`**: the command-line binary, for scripting. See [CLI Reference](CLI-Reference).
 
-Windows:
+They are independent: install one, the other, or both. They share the same configuration directory, so settings and presets created in the WebUI are picked up by the CLI.
 
-```bash
-RemuxForge.Cli.exe --help
-```
+## 3. Run the WebUI
 
-Linux/macOS:
+**Windows**
 
-```bash
-chmod +x RemuxForge.Cli
-./RemuxForge.Cli --help
-```
-
-Launching without parameters shows the built-in help.
-
-## WebUI Archive
-
-Download the WebUI archive for your platform, extract it and run:
-
-Windows:
-
-```bash
+```bat
 RemuxForge.Web.exe
 ```
 
-Linux/macOS:
+**Linux / macOS**
 
 ```bash
 chmod +x RemuxForge.Web
 ./RemuxForge.Web
 ```
 
-Open:
+Then open <http://localhost:5000>.
+
+The server binds `0.0.0.0`, so a machine on your LAN can reach it at `http://<host>:5000`. There is no authentication. Do not expose the port to the internet. Put it behind a reverse proxy with access control if you need remote access.
+
+On **macOS**, a downloaded binary is quarantined by Gatekeeper and will refuse to start. Clear the attribute once:
+
+```bash
+xattr -d com.apple.quarantine RemuxForge.Web
+```
+
+### Changing the port
+
+Either an environment variable:
+
+```bash
+REMUXFORGE_PORT=5050 ./RemuxForge.Web
+```
+
+or an argument, which takes precedence:
+
+```bash
+./RemuxForge.Web --port 5050
+```
+
+## 4. Verify the external tools
+
+A missing external tool is the most common cause of an operation producing no result. Open **Settings ▸ Tool paths**.
+
+<!-- SCREENSHOT: install-tool-paths
+     Capture: Settings ▸ Tool paths dialog with all six entries showing green [OK]. Include the [ Download ] button next to ffmpeg.
+     Insert here: ![Tool paths](images/install-tool-paths.png) -->
+
+Each entry shows a status next to it:
+
+| Status | Meaning |
+|---|---|
+| `[OK]` | found and executable |
+| `[NOT FOUND]` | not on `PATH` and no valid explicit path set |
+| `[CLI NOT FOUND]` | shown for MediaInfo when the GUI package is installed instead of the CLI package |
+| `[ERROR]` | the path exists but the tool failed to run |
+
+The dialog covers `mkvmerge`, `mkvextract`, `mkvpropedit`, `ffmpeg`, `ffprobe`, `mediainfo` and the **temp folder** used for intermediate files. Paths are auto-detected from `PATH` at first launch; you only need to fill one in if detection failed or you want to pin a specific build.
+
+ffmpeg has a `[ Download ]` button, which fetches a build into the data directory and sets both paths. It is disabled on macOS. There is no equivalent for MKVToolNix or MediaInfo; those must be installed manually.
+
+Complete this check before any other configuration. A `[NOT FOUND]` on `mediainfo` prevents Metadata mode from scanning. A `[NOT FOUND]` on `ffmpeg` is less critical on Windows and Linux, where the first job that needs it downloads it, but on macOS it must be resolved manually.
+
+## 5. Language and theme
+
+**Language** offers English and Italian; **Theme** offers eight terminal-style palettes (Nord, DOS Blue, Matrix, Cyberpunk, Solarized Dark, Solarized Light, Cybergum, Everforest). Both are saved and restored on the next launch. See [WebUI Basics](WebUI-Basics).
+
+## The data directory
+
+RemuxForge keeps everything persistent in a folder named `.remux-forge`. By default it is created **next to the executable**; in the Docker examples it is `/data`.
+
+Override the parent location with:
+
+```bash
+REMUXFORGE_DATA_DIR=/path/to/data ./RemuxForge.Web
+```
+
+Layout:
 
 ```text
-http://localhost:5000
+<data dir>/.remux-forge/
+├── appsettings.json              all settings: tool paths, audio defaults,
+│                                 encoding profiles, UI state, advanced tuning
+├── presets/
+│   └── metadata/                 metadata presets (*.json) created in the WebUI
+├── temp/                         intermediate files (overridable in Tool paths)
+├── deepanalysis-diagnostics/     JSON dumps, only when diagnostics are enabled
+└── framesync-diagnostics/        JSON dumps, only when diagnostics are enabled
 ```
 
-Change the port with:
+Two consequences:
 
-```bash
-REMUXFORGE_PORT=5050 RemuxForge.Web
-```
+- Metadata presets are not free-floating files. The preset dropdown lists the contents of `presets/metadata/`, and the preset editor writes there. There is no preset path picker in the WebUI. The CLI does take an explicit `--preset` path.
+- `.remux-forge` contains all persistent state: settings, presets and profiles. Copy that folder to move or back up an installation.
 
-or:
+See [Settings Reference](Settings-Reference) for the annotated `appsettings.json`.
 
-```bash
-RemuxForge.Web --port 5050
-```
+## Environment variables
 
-## Data Directory
+| Variable | Description | Default |
+|---|---|---|
+| `REMUXFORGE_PORT` | WebUI HTTP port | `5000` |
+| `REMUXFORGE_DATA_DIR` | Parent directory for `.remux-forge` | executable directory |
+| `REMUXFORGE_LOG_FILE` | Write a log file to this path | disabled |
 
-RemuxForge stores persistent data in `.remux-forge`.
+Enable `REMUXFORGE_LOG_FILE` when more detail than the in-app log panel is required, for example when reporting a bug.
 
-Default location:
+## Updating
 
-- executable directory for desktop builds;
-- `/data` in the Docker examples.
+Download the new archive, stop the old process, replace the binaries, restart. Do not delete `.remux-forge`. It holds your settings and presets, and new versions read the existing file, filling in defaults for anything new.
 
-Override with:
+## Uninstalling
 
-```bash
-REMUXFORGE_DATA_DIR=/path/to/data
-```
+Delete the extracted folder. Delete `.remux-forge` as well if you do not want to keep your settings and presets. Nothing is written to the registry or to system directories.
 
-See [Configuration](Configuration) for the configuration file layout.
+## Next
 
+- [WebUI Basics](WebUI-Basics): the interface, menus and keyboard shortcuts
+- [Troubleshooting](Troubleshooting): if a tool will not detect or the WebUI will not open

@@ -101,36 +101,33 @@ When the two files have different frame rates, sampling is normalised to a commo
 
 ## Deep analysis: how the edit map is built
 
-Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. It runs in five phases, all visible in the log.
+Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. The current pipeline uses SIFT and black-frame evidence; it does not mix in SSIM or MSE fallbacks.
 
-### Phase 1: stretch detection
+### Phase 1: adaptive PTS discovery
 
-A global speed ratio is established first, from the default frame durations of the two files or from a manual factor. Everything afterwards works in a common time base. If this fails, the analysis stops here.
+The source and language timelines are sampled uniformly on their real PTS. Black runs are indexed separately for boundary refinement. A leading bootstrap compares a bounded opening region densely enough to establish the initial relationship without applying an all-pairs comparison to the whole episode.
 
-### Phase 2: timeline map
+Each requested pair is accepted only through SIFT feature correspondence and homography RANSAC. The backend is either OpenCV on CPU or `RemuxForge.Vulkan`; both feed the same temporal evidence model.
 
-The core phase. Candidate anchors are found by comparing the two videos and confirmed into **regions**, contiguous stretches where a single constant offset holds. The boundaries between regions are where the edits are.
+### Phase 2: sparse tracking
 
-The log reports how many regions and how many accepted anchors came out of this phase. A file with no edits produces a single region, which is why Deep analysis on an unedited pair reports a constant delay and no operations.
+The explicit source-to-language scale is applied before tracking. A banded pass follows the current offset across the timeline instead of constructing a full episode-wide M×N matrix. Every checkpoint is resolved from an actual cluster of SIFT correspondences; an unsupported transition rejects the analysis rather than selecting another algorithm.
 
-### Phase 3: transition refinement
+### Phase 3: temporal plateaus
 
-Region boundaries are approximate. This phase refines each transition into a precise operation with a start point and a duration, and classifies it as a cut or an insert. The refined transitions are then validated for consistency; if they do not form a coherent timeline the analysis is rejected rather than partially applied.
+Accepted matches are ordered into a monotone chain and grouped into **plateaus**, contiguous regions where one constant offset holds. Timeline coverage and topology must be sufficient and coherent. A file with no edits produces one plateau, an initial delay and no operations; a change between adjacent plateaus represents one candidate cut or insert.
 
-### Phase 4: global verification
+### Phase 4: frame-level boundary and edit-map validation
 
-The proposed operation set is tested against the whole file: `DeepAnalysis.GlobalVerifyPoints` points (30 by default) are checked, and at least `GlobalVerifyMinRatio` of them (0.8) must confirm the mapping. Failure here discards the analysis.
+Plateau transitions define bounded local corridors. Deep analysis compares frames inside each corridor to find the common-side crossover between the old and new offsets. If source and language contain one compatible pair of black runs, that boundary is preferred only after a full-rate SIFT gate confirms it. Otherwise the local SIFT crossover supplies the boundary.
 
-This is the check that prevents a plausible-looking but wrong edit map from reaching the merge.
+The offset delta classifies the operation as a cut or insert and determines its duration. The completed map is simulated against the plateau sequence: operation order, coordinates, positive durations and cumulative deltas must reconstruct the observed timeline. Any inconsistency rejects the entire map rather than applying a partial result.
 
-### Phase 5: audio fine-tuning
+### Backend execution
 
-Operation boundaries derived from video land on frame boundaries, which is not necessarily where a clean audio join is. This phase adjusts each boundary towards a nearby silence or low-volume point, within `AudioFineTuneMaxShiftMs` (3500 ms) and using a minimum silence of `AudioFineTuneMinSilenceMs` (150 ms), for the operation types listed in `AudioFineTuneOperationTypes` (`insert,cut`).
+CPU is the default SIFT backend. Vulkan keeps image normalization, Gaussian and Difference-of-Gaussians pyramids, keypoint detection and refinement, orientation assignment, descriptor generation, reciprocal matching and homography RANSAC on the compute device. Extraction and matching are batched and tiled so the same temporal pair plan is evaluated without requiring the whole episode to fit in VRAM.
 
-Two things follow, both of which are visible to the user:
-
-- **The adjusted point is what audio source fill uses**, not the point the video comparison originally proposed.
-- Boundary adjustment needs *some* usable audio, but not a matching language: it searches for a quiet point in a single track. The separate **audio check**, which confirms timing by comparing sections either side of an edit, does require source and language audio in the same language, and is skipped when no such pair exists.
+Both backends produce the same kind of accepted frame pairs and use the same plateau, boundary and edit-map stages. Selecting Vulkan changes where SIFT/RANSAC runs; it does not enable a separate alignment algorithm.
 
 ### Why an audio format is required
 
@@ -138,34 +135,13 @@ When Language audio is imported, Deep analysis requires an audio format and a sc
 
 Speed correction carries the same requirement, for the same reason. Both are timeline corrections that reach the audio samples. See [Remux Synchronization](Remux-Synchronization#audio-format-requirement).
 
-## Speed correction: how CFR and VFR are established
+## Speed correction: known ratio and visual offset
 
-`Auto` derives a stretch factor from container metadata. It applies that factor only when three separate checks agree, which is why it declines on some pairs and logs the reason.
+Speed correction never infers a playback ratio from CFR/VFR metadata, nominal frame rates, `default_duration`, audio or container duration. The ratio is selected explicitly by the user.
 
-### Check 1: frame-rate mode
+The UI offers the six directional conversions between 23.976, 25 and 29.97 fps. The CLI remains more general and accepts any positive decimal or fractional `--stretch-factor`.
 
-The `FrameRate_Mode` of both files is read with MediaInfo. `Auto` proceeds only when both report **Constant**.
-
-- A mode containing `Variable` or `VFR` on either side stops the check, with the log suggesting a manual stretch.
-- A mode that is neither Constant nor Variable, an empty value included, also stops it.
-
-When MediaInfo is unavailable or returns nothing, there is a fallback. `ffprobe` reads the first 240 video frames (`-read_intervals %+#240 -show_entries frame=best_effort_timestamp_time`) and takes the deltas between consecutive PTS. With at least 20 usable deltas, a spread between the smallest and largest greater than **10 ms** classifies the file as Variable, otherwise as Constant. The log records that the mode came from PTS rather than from MediaInfo.
-
-With neither MediaInfo nor a usable ffprobe result, `Auto` stops.
-
-### Check 2: default frame duration
-
-Both video tracks must expose a positive `default_duration`. The ratio between the two gives the speed ratio, and the frame rates reported in the log are `1e9 / default_duration`.
-
-A ratio within `SpeedCorrection.MinSpeedRatioDiff` of 1.0 (0.001 by default) counts as no difference, and nothing is applied.
-
-### Check 3: container duration, to exclude soft telecine
-
-Two files can carry different frame rates and still run for the same wall-clock time. Soft telecine is the usual case: the flags say 29.97 and the content is 23.976, and no time-stretching is wanted.
-
-So when the frame rates differ, the container durations are compared as well. If they are within `SpeedCorrection.MaxDurationDiffTelecine` of each other (0.005, i.e. 0.5%), the log reports probable soft telecine and no correction is applied. A real speed difference shows up in both the frame rate *and* the duration.
-
-When container duration is unavailable on either side, the frame-rate comparison alone decides.
+Once the ratio is known, the CPU or Vulkan SIFT matcher compares time-sampled frames using their real PTS. The service validates that the requested scale has sufficient visual support and resolves the constant offset; it does not compare alternative ratios.
 
 ### How the factor is applied
 
@@ -173,9 +149,9 @@ The resolved ratio is converted into an FFmpeg `atempo` chain and rendered onto 
 
 This is why speed correction requires an audio format and a scope of `Lang` or `All` when Language audio is imported: the correction is a render, not a container-level flag.
 
-### What each check prevents
+### Why the ratio is explicit
 
-A wrong factor produces drift that grows through the episode while remaining inaudible in the first minute. The three checks cover the cases where the metadata would support a factor the content does not: variable timing, missing frame durations, and telecine flags. **Manual** bypasses all three and applies exactly the value entered in **Stretch**.
+Nominal frame rates do not establish playback speed reliably: VFR, bobbed video and soft telecine can expose different rates without requiring temporal stretching. Requiring an explicit direction avoids turning metadata differences into destructive audio changes.
 
 ## Audio processing: the order of operations
 

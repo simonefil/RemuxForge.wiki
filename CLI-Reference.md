@@ -85,7 +85,7 @@ Plus an output: either `-d` or `-o`.
 |---|---|---|---|
 | `-fs` | `--framesync` | | Visual frame comparison for a constant delay |
 | `-da` | `--deep-analysis` | | Full analysis for differently-edited releases. With imported audio, requires `--audio-format` and a scope of `lang` or `all` |
-| | `--speed-correction` | `off`\|`auto`\|`manual` | Speed correction mode. Materialises the audio stretch with FFmpeg; with imported audio, requires `--audio-format` and a scope of `lang` or `all` |
+| | `--speed-correction` | `off`\|`manual` | Speed correction mode. Materialises the audio stretch with FFmpeg; with imported audio, requires `--audio-format` and a scope of `lang` or `all` |
 | | `--no-speed-correction` | | Equivalent to `--speed-correction off` |
 | | `--stretch-factor` | factor | Manual factor, e.g. `25025/24000` or `1.001`. **Implies `--speed-correction manual`** |
 | | `--analysis-crop-source-px` | `L:R:T:B` | Crop applied to source frames for matching only |
@@ -98,7 +98,7 @@ Plus an output: either `-d` or `-o`.
 
 `-fs` and `-da` are mutually exclusive. `--speed-correction` combines with either.
 
-Accepted aliases: `--analysis-crop-source`, `--analysis-crop-lang`, `--analysis-crop-language`, `--analysis-crop-language-px`, `--sub-canvas-rewrite`. `--speed-correction` also accepts `none`/`disabled` for `off` and `autosafe` for `auto`.
+Accepted aliases: `--analysis-crop-source`, `--analysis-crop-lang`, `--analysis-crop-language`, `--analysis-crop-language-px`, `--sub-canvas-rewrite`. `--speed-correction` also accepts `none`/`disabled` for `off`.
 
 ### Track filters
 

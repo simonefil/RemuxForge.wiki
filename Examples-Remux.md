@@ -54,24 +54,13 @@ RemuxForge.Cli --mode remux -s "/media/Series" -l "/media/Series.SUBS" -t ita -d
 
 Symptom: audio is fine at the start and progressively drifts, seconds off by the end of the episode. One release is a 25 fps PAL transfer, the other is 23.976.
 
-**First try Auto:**
-
 | Field | Value |
 |---|---|
-| Speed | `Auto` |
-
-Analyze one episode and read the **Stretch** column. If it shows a factor, Auto worked.
-
-**If Auto did nothing**: the log will say so, because Auto refuses to act on unreliable or variable frame-rate metadata. Go manual:
-
-| Field | Value |
-|---|---|
-| Speed | `Manual` |
-| Stretch | `24000/25025` |
+| Speed | `Source 23.976 - Lang 25` |
 | Audio format | `FLAC` |
 | Audio scope | `Lang` |
 
-Direction matters. `24000/25025` slows a 25 fps source down to 23.976; `25025/24000` speeds 23.976 up to 25. The factor converts the **Language** track to the **Source** timeline, so pick based on which side is the donor.
+The preset converts the **Language** timeline to the **Source** timeline. The inverse case uses `Source 25 - Lang 23.976`. Frame rates help choose the initial preset; they are not used to infer a ratio automatically, so telecined, bobbed and variable-frame-rate inputs remain supported when their timeline ratio is known.
 
 **Audio format and scope are required** whenever speed correction runs with imported Language audio: the stretch is materialised by FFmpeg onto those tracks. FLAC keeps it lossless.
 
@@ -79,7 +68,7 @@ Direction matters. `24000/25025` slows a 25 fps source down to 23.976; `25025/24
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
-  --speed-correction manual --stretch-factor 24000/25025 \
+  --speed-correction manual --stretch-factor 1001/960 \
   --audio-format flac --audio-scope lang
 ```
 
@@ -313,7 +302,7 @@ ENCODING
   Size: 4.21 GB -> 2.05 GB (reduction 51%)
 ```
 
-**Run one episode with `F9` first.** Check the size, the time and the picture before committing a season. There is no hardware encoding. GPU support in RemuxForge is decode-only, for analysis.
+**Run one episode with `F9` first.** Check the size, the time and the picture before committing a season. There is no hardware encoding. GPU support is limited to analysis: ffmpeg decode and optional Vulkan SIFT matching.
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \

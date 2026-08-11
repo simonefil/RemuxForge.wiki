@@ -25,6 +25,30 @@ MKVToolNix and MediaInfo are never downloaded and must always be installed manua
 
 > **Install the MediaInfo *CLI* package, not the GUI application.** The GUI does not provide the `mediainfo` executable, and Metadata mode cannot scan without it.
 
+### Optional Vulkan backend for Deep analysis
+
+Deep analysis uses CPU SIFT by default. Selecting **Vulkan** under **Settings ▸ Advanced settings ▸ Deep Analysis ▸ SIFT backend** moves SIFT extraction, descriptor matching and homography RANSAC to the GPU. This requires:
+
+- a Vulkan 1.2 loader;
+- a Vulkan compute device with timeline semaphore support;
+- a working vendor driver or ICD.
+
+The dialog probes the complete Vulkan pipeline when the backend is selected. If initialization fails, it reports the error and returns the setting to CPU; analysis never silently changes backend during a job.
+
+On Windows, install a current GPU driver from NVIDIA, AMD or Intel. The driver package normally provides both the Vulkan runtime and its ICD.
+
+On Linux, install the Vulkan loader and the driver for the GPU. For Debian or Ubuntu with Intel/AMD Mesa drivers:
+
+```bash
+sudo apt install libvulkan1 mesa-vulkan-drivers
+```
+
+NVIDIA systems use the Vulkan ICD supplied by the proprietary driver. A Vulkan SDK is not required to run RemuxForge.
+
+macOS has no native Vulkan driver. Install the [Vulkan SDK for macOS](https://vulkan.lunarg.com/) and its MoltenVK runtime, then make the loader and MoltenVK ICD available to the process as described by the SDK installer. CPU SIFT remains available without MoltenVK.
+
+The Docker image already contains the Vulkan loader and Mesa ICDs. GPU device and driver exposure is configured when the container starts; see [Docker](Docker#gpu-acceleration-for-analysis).
+
 Installing everything up front is still the simplest route, and it is required on macOS:
 
 ```bash

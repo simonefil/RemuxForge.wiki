@@ -88,11 +88,18 @@ To publish on a different host port, remap rather than changing the internal por
 
 Point `REMUXFORGE_LOG_FILE` inside a mounted volume (for example `/data/remuxforge.log`) if you want the log to survive container restarts.
 
-## GPU decode for analysis
+## GPU acceleration for analysis
 
-Hardware acceleration is used **only for ffmpeg video decoding during Frame-sync and Deep analysis**. Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`).
+GPU acceleration has two independent controls:
 
-It is relevant when running Deep analysis on many episodes. It has no effect on a plain remux.
+| Control | Work moved to the GPU |
+|---|---|
+| **Hardware Acceleration** | ffmpeg video decoding during Frame-sync and Deep analysis |
+| **Deep Analysis ▸ SIFT backend = Vulkan** | SIFT extraction, descriptor matching and homography RANSAC |
+
+Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`). GPU settings have no effect on a plain remux.
+
+The image contains the Vulkan loader and Mesa ICDs. The host must still expose a compatible GPU and its driver to the Linux container. Vulkan SIFT is CPU by default and is enabled only after the settings dialog successfully probes the device.
 
 **NVIDIA**: install the NVIDIA Container Toolkit on the host, then:
 
@@ -100,7 +107,7 @@ It is relevant when running Deep analysis on many episodes. It has no effect on 
 docker run -d \
   --name remuxforge \
   --gpus all \
-  -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video \
+  -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics \
   -p 5000:5000 \
   -e REMUXFORGE_DATA_DIR=/data \
   -v /path/to/config:/data:rw \
@@ -108,7 +115,9 @@ docker run -d \
   draknodd/remuxforge:latest
 ```
 
-**Intel / AMD (VAAPI)**: pass the render device through:
+`graphics` is required for Vulkan; `video` is required for ffmpeg hardware decode.
+
+**Intel / AMD (VAAPI and Mesa Vulkan)**: pass the render device through:
 
 ```bash
 docker run -d \
@@ -121,7 +130,14 @@ docker run -d \
   draknodd/remuxforge:latest
 ```
 
-In both cases you then have to enable it in the app: **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration**. Passing the device through is not enough on its own.
+After the container starts, configure the two controls independently:
+
+- enable **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration** for ffmpeg decode;
+- select **Settings ▸ Advanced settings ▸ Deep Analysis ▸ SIFT backend ▸ Vulkan** for GPU SIFT.
+
+Passing the device through is not enough on its own. Selecting Vulkan performs an immediate runtime/device probe and keeps CPU selected if the probe fails.
+
+GPU passthrough described here targets Docker Engine on a Linux host. Docker Desktop on macOS does not expose the host Metal GPU as a Vulkan device to this Linux container; use the native macOS build with MoltenVK for Vulkan SIFT.
 
 ## Verifying the image
 

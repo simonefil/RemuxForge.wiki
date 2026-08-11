@@ -100,7 +100,7 @@ FLAC compression is lossless at every level. Higher levels are slower to encode 
 
 Video re-encoding profiles, stored in `EncodingProfiles` as a list. Selected by name in the Remux configuration, or with `-ep <name>` on the CLI.
 
-Three software encoders. **There is no hardware encoding**. GPU support in RemuxForge is decode-only, for analysis.
+Three software encoders. **There is no hardware encoding**. GPU support is limited to analysis: ffmpeg hardware decode and, when selected, Vulkan SIFT matching for Deep analysis.
 
 ### libx264
 
@@ -143,7 +143,7 @@ Three software encoders. **There is no hardware encoding**. GPU support in Remux
 
 ## Advanced settings
 
-Analysis tuning. The dialog exposes 13 fields across four sections; `appsettings.json` holds many more. **Reset Defaults** is in the dialog.
+Analysis tuning. The dialog exposes 12 fields across five sections; `appsettings.json` holds additional internal values. **Reset Defaults** is in the dialog.
 
 ### What the dialog shows
 
@@ -158,12 +158,11 @@ Analysis tuning. The dialog exposes 13 fields across four sections; `appsettings
 | Frame Sync | LangDurationSec | `Advanced.FrameSync.LangDurationSec` | `180` |
 | Frame Sync | MinValidPoints | `Advanced.FrameSync.MinValidPoints` | `5` |
 | Frame Sync | AudioGlobalEnabled | `Advanced.FrameSync.AudioGlobalEnabled` | `true` |
-| Deep Analysis | GlobalVerifyPoints | `Advanced.DeepAnalysis.GlobalVerifyPoints` | `30` |
-| Deep Analysis | GlobalVerifyMinRatio | `Advanced.DeepAnalysis.GlobalVerifyMinRatio` | `0.8` |
-| Deep Analysis | SceneExtractTimeoutMs | `Advanced.DeepAnalysis.SceneExtractTimeoutMs` | `600000` |
+| Speed Correction | SIFT backend | `Advanced.SpeedCorrection.SiftBackend` | `cpu` |
+| Deep Analysis | SIFT backend | `Advanced.DeepAnalysis.SiftBackend` | `cpu` |
 | Timeouts | SubtitleEditFfmpegTimeoutMs | `Advanced.SubtitleEdit.FfmpegTimeoutMs` | `300000` |
 
-**Hardware Acceleration** allows ffmpeg to use the GPU for *decoding* during analysis, which accounts for most of the time Deep analysis takes. It affects decoding speed only, leaving the matching criteria untouched. Under Docker the device also has to be passed through. See [Docker](Docker#gpu-decode-for-analysis).
+**Hardware Acceleration** controls only ffmpeg video decoding during analysis. **SIFT backend** independently selects OpenCV on CPU or `RemuxForge.Vulkan` on the GPU for Deep analysis feature extraction, descriptor matching and homography RANSAC. CPU is the default. Selecting Vulkan immediately probes the runtime, device and compute pipeline; a failed probe reports the reason and restores CPU. Under Docker the device also has to be passed through. See [Docker](Docker#gpu-acceleration-for-analysis).
 
 > The remaining fields are matching thresholds, tuned against the analysis as a whole. Changing them alters what the matcher accepts as a valid result, and a weakened threshold yields an offset that looks as confident as a correct one. If a sync problem is being investigated, [Troubleshooting](Troubleshooting#remux-synchronization) lists the remedies that do not involve these values. **Reset Defaults** in the dialog restores the shipped settings.
 
@@ -174,8 +173,7 @@ The thresholds:
 - **MinValidPoints**: how many must agree before a result is accepted. Lower accepts weaker matches.
 - **SourceDurationSec / LangDurationSec**: how much of each file is sampled, in seconds.
 - **AudioGlobalEnabled**: the global audio cross-check that catches confident-but-wrong visual matches.
-- **GlobalVerifyPoints / GlobalVerifyMinRatio**: Deep analysis global verification, controlling how many points are checked and what fraction must agree.
-- **SceneExtractTimeoutMs**: 10 minutes by default. Raise it for very long files on slow storage.
+- **SIFT backend**: `cpu` uses OpenCV; `vulkan` uses the GPU implementation after a successful availability probe. It changes the execution backend, not the accepted matching model.
 
 Values are validated on save with the offending field named and its allowed range.
 
@@ -186,9 +184,9 @@ The `Advanced` section of `appsettings.json` contains considerably more than the
 | Group | Contains |
 |---|---|
 | `VideoSync` | 18 keys, MSE and SSIM thresholds, scene-cut detection, cut signature length, fingerprint correlation, minimum cut spacing, verification durations and retries |
-| `SpeedCorrection` | 5 keys, sampling window, minimum speed ratio difference, telecine duration tolerance |
+| `SpeedCorrection` | SIFT backend plus 3 keys defining the source and language visual-validation windows used by manual speed correction |
 | `FrameSync` | 30+ keys, per-descriptor correlation minimums (edge, block, motion, blurred), hash similarity, descriptor votes, checkpoint scores and margins, drift penalties, static-segment and black-frame thresholds, and the whole audio-global block (sample rate, window, search range, coarse step, minimum score/margin/coverage, confirm and reject tolerances) |
-| `DeepAnalysis` | 30+ keys, coarse and dense scan rates, SSIM thresholds, linear scan window, probe margins and deltas, minimum offset change, scene threshold, match tolerance, initial offset range and voting, plus the audio fine-tune block (`AudioFineTuneEnabled`, operation types, window, envelope window, minimum silence, maximum shift) |
+| `DeepAnalysis` | SIFT backend and frame-extraction timeout (`SiftBackend`, `SceneExtractTimeoutMs`) |
 | `SubtitleEdit` | ffmpeg timeout for subtitle rewriting |
 | `Ffmpeg` | `HardwareAcceleration`, `FrameExtractionTimeoutMs` |
 
@@ -241,8 +239,8 @@ The `Advanced` section of `appsettings.json` contains considerably more than the
     "SpeedCorrection": { "SourceDurationSec": 120, /* … */ },
     "FrameSync":       { "SourceDurationSec": 120, "LangDurationSec": 180,
                          "MinValidPoints": 5, "AudioGlobalEnabled": true, /* … */ },
-    "DeepAnalysis":    { "GlobalVerifyPoints": 30, "GlobalVerifyMinRatio": 0.8,
-                         "SceneExtractTimeoutMs": 600000, /* … */ },
+    "DeepAnalysis":    { "SiftBackend": "cpu",
+                         "SceneExtractTimeoutMs": 600000 },
     "SubtitleEdit":    { "FfmpegTimeoutMs": 300000 },
     "Ffmpeg":          { "HardwareAcceleration": true,
                          "FrameExtractionTimeoutMs": 120000 }

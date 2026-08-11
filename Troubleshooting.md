@@ -68,7 +68,18 @@ The container user cannot write the target. Set `user: "1000:1000"` to your own 
 
 ### Hardware acceleration does nothing
 
-Two separate steps. The device must be passed through (`--gpus all` or `--device /dev/dri:/dev/dri`), **and** it must be enabled in **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration**. It affects *decoding during analysis* only; encoding always uses the software encoders.
+There are two independent GPU paths. **Analysis ▸ Hardware Acceleration** affects ffmpeg decoding; **Deep Analysis ▸ SIFT backend ▸ Vulkan** affects SIFT matching. In Docker the device must first be passed through with `--gpus all` or `--device /dev/dri:/dev/dri`. Encoding always uses the software encoders.
+
+### Vulkan cannot be selected
+
+The settings dialog initializes the actual Vulkan SIFT pipeline before accepting the selection. A failure means the process cannot see a Vulkan 1.2 loader and a compatible compute device with timeline semaphores.
+
+- Windows: update or install the GPU vendor driver.
+- Linux: install `libvulkan1` and the correct vendor ICD; Intel/AMD commonly use `mesa-vulkan-drivers`.
+- macOS: install the Vulkan SDK and MoltenVK runtime.
+- Docker: use a Linux host, expose the GPU, and include `graphics` in `NVIDIA_DRIVER_CAPABILITIES` on NVIDIA.
+
+The error shown in the dialog is the probe result. CPU remains selected after a failure. See [Installation](Installation#optional-vulkan-backend-for-deep-analysis) and [Docker](Docker#gpu-acceleration-for-analysis).
 
 ## Remux: scanning and matching
 
@@ -123,21 +134,15 @@ The detail panel gives a `Reason` when it fails outright.
 - **Too few usable scene cuts**: a mostly static or very dark episode gives the matcher little to work with. There is no configuration that adds detail that is not in the picture; use **Deep analysis**, or set the delay by hand with the per-episode **Delay** dialog once it is known.
 - **The edits differ.** Frame-sync produces a single offset. If the required delay changes mid-file, no setting will correct it: use **Deep analysis**.
 
-### Speed correction with `Auto` does nothing
+### Speed correction uses the wrong direction
 
-`Auto` acts only when the frame-rate metadata is reliably constant. On VFR sources, and on files whose default frame duration is missing or contradictory, it declines and logs the reason. A factor derived from unreliable metadata would corrupt the sync.
+Select the direction from the file that owns the final timeline (`Source`) to the imported donor (`Lang`). For example, choose `Source 23.976 - Lang 25` when the final video is 23.976 fps and the imported Language release is a 25 fps transfer.
 
-Use **Manual** with an explicit **Stretch**: `24000/25025` to slow 25 fps to 23.976, `25025/24000` for the reverse.
+The CLI accepts an explicit `--stretch-factor`; the UI intentionally limits the choice to the six conversions between 23.976, 25 and 29.97 fps.
 
 ### `Deep analysis needs an audio format`
 
 Deep analysis found real cut/insert operations, so the imported audio has to be rebuilt onto the new timeline. Which requires re-encoding. Set **Audio format** (FLAC keeps it lossless) and **Audio scope** to `Lang`. See [Remux Audio and Video](Remux-Audio-and-Video).
-
-### `Audio validator not available: no source/lang audio pair with the same language`
-
-Deep analysis could not find source and language audio in the same language, so the optional audio *check* is skipped. Comparing two different dubs would not give a reliable result.
-
-The video comparison continues and the analysis completes normally. Boundary adjustment still runs when source audio is available, since it only looks for silence in a single track.
 
 ### Audio is still out of sync after merging
 
@@ -244,9 +249,11 @@ A conflict means two files would end up with the same name in the same folder, u
 
 ### Analysis is very slow
 
-Deep analysis decodes a lot of video; it is the slowest thing in Remux mode.
+Deep analysis decodes and compares many video frames; it is the slowest thing in Remux mode.
 
-- Enable **Hardware Acceleration** in **Settings ▸ Advanced settings ▸ Analysis** (plus device passthrough under [Docker](Docker#gpu-decode-for-analysis)). It affects decoding speed only, leaving the matching criteria untouched.
+- Enable **Hardware Acceleration** for ffmpeg decode.
+- Select **Deep Analysis ▸ SIFT backend ▸ Vulkan** to move SIFT extraction, descriptor matching and RANSAC to a compatible GPU. The selection probes availability before it is saved.
+- Under Docker, configure the required device passthrough and driver capabilities described in [Docker](Docker#gpu-acceleration-for-analysis).
 - Frame-sync is much faster and applies when the edits are the same.
 - Analyze a selection rather than the whole batch: select the rows that need it and press `F6`.
 

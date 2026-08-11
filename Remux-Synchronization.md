@@ -32,22 +32,18 @@ Two releases derived from the same master normally agree, so this is often suffi
 
 Fixes a **global speed difference**: the whole episode plays at the wrong rate, so the error grows linearly through the file. The classic case is a PAL transfer (25 fps) against an NTSC/film one (23.976 fps), but it is not limited to that.
 
-| Mode | Behaviour |
+The default is `Off`. To enable correction, select the known Source and Language playback rates:
+
+| UI selection | Internal factor |
 |---|---|
-| `Off` | default, no correction |
-| `Auto` | detect the factor from container metadata. **only when that metadata is trustworthy** |
-| `Manual` | apply exactly the factor you put in **Stretch** |
+| `Source 23.976 - Lang 25` | `1001/960` |
+| `Source 25 - Lang 23.976` | `960/1001` |
+| `Source 23.976 - Lang 29.97` | `5/4` |
+| `Source 29.97 - Lang 23.976` | `4/5` |
+| `Source 25 - Lang 29.97` | `1200/1001` |
+| `Source 29.97 - Lang 25` | `1001/1200` |
 
-`Auto` acts only when the frame-rate metadata is reliably constant. On a VFR source, or on a file whose default frame duration is missing or contradictory, it declines, logs the reason, and applies no stretch. A factor derived from unreliable metadata would corrupt the sync, so the detection errs towards doing nothing. The three checks it runs, and the soft-telecine case, are in [Internals](Internals#speed-correction-how-cfr-and-vfr-are-established).
-
-**When Auto does nothing, use Manual.** The Stretch field accepts a decimal or a fraction:
-
-| Value | Meaning |
-|---|---|
-| `25025/24000` | speed up 23.976 → 25 (film to PAL) |
-| `24000/25025` | slow down 25 → 23.976 (PAL to film) |
-| `1.001` | NTSC pull-down |
-| `0.95904` | the same as `24000/25025`, written as a decimal |
+The UI deliberately has no free-text factor. The CLI accepts a decimal or fraction through `--stretch-factor` for automation and advanced cases. Speed correction verifies the selected ratio visually and resolves the constant offset; it never guesses a ratio from frame-rate metadata.
 
 The correction is a **temporal stretch materialised by FFmpeg**: the imported Language audio tracks are rendered in the selected audio format, and the video is not re-encoded. The factor shows in the episode table's **Stretch** column, and the detail panel reports the resolved values as `audio stretch materialized: factor F, ratio R, FFmpeg tempo T`.
 
@@ -94,7 +90,7 @@ Deep analysis builds a **timeline edit map**: not one offset but a list of cut a
 - recap or next-episode-preview differences
 - any edit that makes the required delay change mid-file
 
-Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. The five phases it runs through are described in [Internals](Internals#deep-analysis-how-the-edit-map-is-built). The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
+Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. Its adaptive SIFT discovery, temporal plateau construction and frame-level boundary refinement are described in [Internals](Internals#deep-analysis-how-the-edit-map-is-built). The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
 
 ```text
 SYNCHRONIZATION
@@ -104,7 +100,7 @@ SYNCHRONIZATION
     Insert src 00:12:04.100 duration 8.0s
 ```
 
-It is substantially slower than the other methods because it decodes a large amount of video. GPU decode (see [Docker](Docker#gpu-decode-for-analysis) or Advanced settings) reduces that cost.
+It is substantially slower than the other methods because it decodes and compares a large number of frames. Advanced settings independently offer GPU decode through ffmpeg and GPU SIFT through Vulkan; see [Settings Reference](Settings-Reference#advanced-settings) and [Docker](Docker#gpu-acceleration-for-analysis).
 
 ### Audio format requirement
 
@@ -127,18 +123,11 @@ The detail panel labels these renders `mandatory Speed/Deep conversion`, to dist
 
 FLAC keeps the result lossless. `Lang` restricts the work to the imported tracks. See [Remux Audio and Video](Remux-Audio-and-Video).
 
-### How audio is used during Deep analysis
+### How boundaries are found
 
-Deep analysis is **video-first**. The comparison that finds the edits is visual. Audio is used in two secondary ways:
+Deep analysis is visual. SIFT correspondences establish the stable offset plateaus and local SIFT comparisons locate the crossover between the old and new timeline. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms it. The resulting edit map is rejected unless its ordered operations reproduce the offset changes of the detected plateaus.
 
-| Step | What it does | What it needs |
-|---|---|---|
-| **Audio check** | compares short audio sections either side of a candidate edit point to confirm the timing | source and language audio **in the same language** |
-| **Boundary adjustment** | nudges an already-detected edit point to a nearby silence or low-volume moment for a cleaner join | any usable audio, source track first, language as fallback |
-
-If there is no same-language pair between the two files, the audio check is skipped and Deep analysis continues with the video comparison. Boundary adjustment still runs when source audio is available, since it looks for a quiet point in a single track rather than comparing two languages. This is what places cuts on a silence, a fade or a dark gap rather than mid-word.
-
-Neither step changes the output format you need. They only help Deep analysis pick cleaner edit points before the imported audio is rendered. Whether an audio format is required is decided solely by whether the analysis produces cut/insert operations.
+Audio is rebuilt from that visual edit map but is not used to discover or move its boundaries. The audio format requirement comes from enabling Deep analysis for a batch that imports Language audio, not from the presence of a same-language audio pair.
 
 ### Diagnostics
 
@@ -236,7 +225,7 @@ Once enabled, four things become required:
 | **End** | `source audio duration − (language track duration + applied delay) > threshold`. If the Source has no reference audio track, the video track duration is used instead. |
 | **Insert silence** | Only offered with **Deep analysis** enabled. When Deep analysis produces an `INSERT_SILENCE` operation larger than the threshold, the corresponding segment is taken from the Source rather than being filled with silence. |
 
-For `insert-silence`, Deep analysis may have moved the edit point during boundary adjustment. Source fill uses the **adjusted** point, not the first one the video comparison proposed.
+For `insert-silence`, source fill uses the frame-level boundary finalized by Deep analysis, including a paired black-run boundary when one was accepted.
 
 Choose the threshold to match what you care about: a 40 ms gap is inaudible and not worth splicing; a 3-second one is. Something in the 100–500 ms range is a reasonable default.
 
@@ -250,10 +239,10 @@ The detail panel's `AUDIO PROCESSING` section reports what actually happened per
 |---|---|
 | Analysis | Hardware Acceleration, FrameWidth, FrameHeight, NumCheckPoints, MinValidPoints |
 | Frame Sync | SourceDurationSec, LangDurationSec, MinValidPoints, AudioGlobalEnabled |
-| Deep Analysis | GlobalVerifyPoints, GlobalVerifyMinRatio, SceneExtractTimeoutMs |
+| Deep Analysis | SIFT backend |
 | Timeouts | SubtitleEditFfmpegTimeoutMs |
 
-**Hardware Acceleration** allows ffmpeg to use the GPU for *decoding* during analysis, which accounts for most of the time Deep analysis takes. It has no effect on encoding.
+**Hardware Acceleration** controls ffmpeg GPU decoding. **SIFT backend** independently selects CPU/OpenCV or Vulkan/GPU matching for Deep analysis. Neither setting enables hardware encoding.
 
 The remaining fields are matching thresholds: how many points are checked, how many must agree, and at what resolution frames are compared. They are set to values tuned against the analysis as a whole, and changing them shifts the balance between speed and reliability in ways that are not visible in the result: a lowered threshold produces a confident-looking offset from weaker evidence. **Reset Defaults** in the dialog restores the shipped values.
 

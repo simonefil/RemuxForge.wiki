@@ -95,7 +95,7 @@ GPU acceleration has two independent controls:
 | Control | Work moved to the GPU |
 |---|---|
 | **Hardware Acceleration** | ffmpeg video decoding during Frame-sync and Deep analysis |
-| **Deep Analysis ▸ SIFT backend = Vulkan** | SIFT extraction, descriptor matching and homography RANSAC |
+| **Analysis ▸ SIFT backend = Vulkan** | SIFT extraction, descriptor matching and homography RANSAC for Frame-sync, Deep analysis and Speed correction |
 
 Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`). GPU settings have no effect on a plain remux.
 
@@ -133,7 +133,7 @@ docker run -d \
 After the container starts, configure the two controls independently:
 
 - enable **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration** for ffmpeg decode;
-- select **Settings ▸ Advanced settings ▸ Deep Analysis ▸ SIFT backend ▸ Vulkan** for GPU SIFT.
+- select **Settings ▸ Advanced settings ▸ Analysis ▸ SIFT backend ▸ Vulkan** for GPU SIFT.
 
 Passing the device through is not enough on its own. Selecting Vulkan performs an immediate runtime/device probe and keeps CPU selected if the probe fails.
 

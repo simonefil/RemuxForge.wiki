@@ -62,82 +62,61 @@ Frame-sync produces a single constant offset by comparing the two videos visuall
 
 ### Phase 1: initial delay
 
-Frames are sampled from the first **120 s of the source** and **180 s of the language** file (`FrameSync.SourceDurationSec`, `FrameSync.LangDurationSec`) and downscaled to `VideoSync.FrameWidth` × `FrameHeight` (320×240 by default). Scene cuts are detected, and the candidate offset that best aligns the cut signatures is selected by voting.
+Frames are sampled from the first **120 s of the source** and **180 s of the language** file (`FrameSync.SourceDurationSec`, `FrameSync.LangDurationSec`) and downscaled to `VideoSync.FrameWidth` × `FrameHeight` (320×240 by default). Every initial source anchor is compared with every initial language anchor through the configured SIFT backend.
 
-Frames are compared on **six descriptors**:
-
-| Descriptor | Weight in the score | Threshold for a vote |
-|---|---|---|
-| SSIM | 0.23 | `VideoSync.SsimThreshold` … `SsimMaxThreshold` |
-| Edge correlation | 0.22 | `FrameSync.MinEdgeCorrelation` |
-| Block correlation | 0.17 | `FrameSync.MinBlockCorrelation` |
-| Blur correlation | 0.16 | `FrameSync.MinBlurredCorrelation` |
-| Motion correlation | 0.14 | `FrameSync.MinMotionCorrelation` |
-| Perceptual hash | 0.08 | `FrameSync.MinHashSimilarity` |
-
-Two of these are composites: the block score is 65% block correlation plus 35% edge-block correlation, and the hash score is 45% average hash plus 55% difference hash.
-
-Each candidate carries both a **weighted score** and a **vote count**, the number of descriptors that individually passed their threshold (`MinDescriptorVotes`). A candidate can score well on average while failing most descriptors, and the vote count is what catches that.
-
-SSIM has an upper bound as well as a lower one. A near-perfect SSIM between two frames sampled from different releases usually means both are black frames or a static card, which match equally well at any offset, so the descriptor is not counted as a vote.
+Geometrically accepted pairs are then classified on their real PTS. A pair becomes strong when it dominates incompatible alternatives from both its source and language timestamp and belongs to a temporally resolved component. Compatible offsets are clustered by their PTS uncertainty, and each cluster is reduced to one deterministic path that is strictly increasing on both timelines. The winning constant-offset mode has sufficient temporal coverage and dominates the next incompatible mode.
 
 ### Phase 2: checkpoint verification
 
-The initial delay is then tested at **`VideoSync.NumCheckPoints` points distributed through the file** (9 by default, evaluated on 4 threads). Each point independently produces an offset, or fails.
+The initial delay is then tested at **`VideoSync.NumCheckPoints` points distributed through the file** (9 by default). Each checkpoint extracts a short source and language window and submits SIFT pairs inside a narrow PTS corridor centred on the initial offset.
 
-Valid offsets are grouped with a tolerance of `GroupingToleranceFrames` frame intervals, and the **largest coherent group** wins. The result is accepted only if at least `MinValidPoints` checkpoints agree.
+The same reciprocal-uniqueness and monotone-path resolver is used locally. A checkpoint is valid only when the local path has sufficient coverage and stays inside the initial corridor. The result is accepted only if at least `FrameSync.MinValidPoints` checkpoints support one constant offset. A changing offset is rejected and belongs to Deep analysis.
 
-This is the step that distinguishes a genuine constant offset from a match that happened to work at the start of the file. Checkpoints that drift from the initial value are penalised, and beyond `InitialCheckpointDriftRejectFrames` they are rejected outright.
+### Phase 3: frame-accurate refinement
 
-**Confidence**, as reported in the detail panel, is derived from the agreement across this group.
+The sparse checkpoints establish one offset across the file. Frame-sync then orders the accepted checkpoints by temporal support and opens a short full-rate window at the strongest one to determine the final delay. Pairs inside a narrow corridor around the checkpoint offset are submitted to SIFT, and the same reciprocal, many-to-many and monotone-path rules select the final value from real frame PTS. Ambiguous windows advance the refinement to the next accepted checkpoint in deterministic order. A unique full-rate path completes the analysis.
 
-### Audio cross-check
-
-Independently of the visual path, a global audio fingerprint correlation can be run over the whole file (`FrameSync.AudioGlobalEnabled`, on by default) and compared with the visual answer. It exists to catch confident-but-wrong visual matches, and requires usable audio in both files.
-
-### FPS normalisation
-
-When the two files have different frame rates, sampling is normalised to a common target rate. When normalisation is disabled the real PTS values are used instead, which is reported in the log.
+**Confidence**, as reported in the detail panel, is the mean SIFT confidence of the accepted local monotone paths. The final decision derives from SIFT correspondences, real frame PTS and temporal monotonicity.
 
 ## Deep analysis: how the edit map is built
 
-Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. The pipeline uses SIFT and black-frame evidence; it does not mix in SSIM or MSE fallbacks. It treats a missing or ambiguous visual match as uncertainty, never as an edit by itself.
+Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. SIFT correspondences establish visual regimes, paired black-frame evidence refines boundaries, and missing or ambiguous support marks temporal uncertainty for local resolution.
 
 ### Phase 1: adaptive PTS discovery
 
-The source and language timelines are sampled on their real PTS. Black runs are indexed separately for later boundary refinement. A leading bootstrap compares a bounded opening region densely enough to establish the initial relationship without applying an all-pairs comparison to the whole episode.
+The source and language timelines are sampled on their real PTS. Black runs are indexed separately for later boundary refinement. A leading bootstrap uses a dense comparison over a bounded opening region to establish the initial relationship.
 
 Each requested pair is accepted only through SIFT feature correspondence and homography RANSAC. The backend is either OpenCV on CPU or `RemuxForge.Vulkan`; both feed the same temporal evidence model.
 
 ### Phase 2: global temporal evidence
 
-The explicit source-to-language scale is applied before tracking. A banded global pass divides the source timeline into overlapping scheduling slices. For each slice it preserves every supported temporal mode, rather than collapsing the evidence to one winner. A slice can also be an explicit gap, and it records temporally ambiguous many-to-many support separately from strong support.
+The explicit source-to-language scale is applied before tracking. A banded global pass divides the source timeline into overlapping scheduling slices. Each slice preserves every supported temporal mode concurrently. A slice can also be an explicit gap, and it records temporally ambiguous many-to-many support separately from strong support.
 
-The global pass does not decide edit operations. It opens and merges **candidate regions** when support changes regime, becomes multimodal or ambiguous, contains a gap, loses monotone coverage, or black-run duration evidence disagrees. Slice size is a performance detail, not a minimum edit duration or a semantic boundary.
+The global pass opens and merges **candidate regions** when support changes regime, becomes multimodal or ambiguous, contains a gap, loses monotone coverage, or black-run duration evidence disagrees. Local resolution subsequently derives edit operations from those regions. Slice size controls scheduling granularity, while observable temporal regimes determine edit duration and boundaries.
 
 ### Phase 3: local multi-regime resolution
 
 Each merged candidate region is extracted once at full rate. Small regions use a dense pair matrix; larger ones use tiled, streaming bands derived from the global evidence, so neither the full episode nor its feature set has to remain resident.
 
-Accepted SIFT pairs become strong only when they are reciprocal and temporally unique. Ambiguous pairs remain diagnostic evidence but cannot alone establish a new regime. The resolver then chooses one deterministic monotone path through the strong pairs and segments it into zero, one or more observable offset regimes.
+Accepted SIFT pairs become strong when they are reciprocal and temporally unique. Ambiguous pairs remain diagnostic evidence, while new regimes require strong temporal support. The resolver then chooses one deterministic monotone path through the strong pairs and segments it into zero, one or more observable offset regimes.
 
-A gap or a run of featureless frames is a dropout when the same regime is supported on both sides. A cut or insert requires distinct observable regimes before and after it. There is no fixed minimum duration: a short, persistent and observable edit is retained, while an unobservable intermediate regime is not invented. The same rules apply at EOF; an unresolved divergent tail is not converted into a speculative terminal edit.
+A gap or a run of featureless frames becomes a dropout when the same regime is supported on both sides. A cut or insert requires distinct observable regimes before and after it. Observability determines the effective duration threshold: short persistent regimes produce edits, while uncertain intervals remain unresolved. The same evidence requirements govern terminal operations at EOF.
 
 ### Phase 4: frame-level boundaries and EditMap validation
 
 Every resolved local transition supplies an offset delta, which classifies the operation as a cut or insert and determines its duration. The initial boundary lies between the last strong frame of the preceding regime and the first strong frame of the following one. Compatible black runs may refine that boundary only after SIFT has established the regimes; otherwise the SIFT frame boundary is retained.
 
-One local region may yield multiple operations. The completed map is replayed against the canonical temporal path: operation order, coordinates, positive durations and cumulative offset changes must reconstruct all strong evidence. Any contradiction rejects the map rather than applying a partial result or falling back to another alignment algorithm.
+One local region may yield multiple operations. The completed map is replayed against the canonical temporal path: operation order, coordinates, positive durations and cumulative offset changes reconstruct all strong evidence. A consistent replay validates the complete map for application.
 
 ### Backend execution
 
-CPU is the default SIFT backend. Vulkan keeps image normalization, Gaussian and Difference-of-Gaussians pyramids, keypoint detection and refinement, orientation assignment, descriptor generation, reciprocal matching and homography RANSAC on the compute device. Extraction and matching are batched and tiled so the same temporal pair plan is evaluated without requiring the whole episode to fit in VRAM.
+CPU is the default SIFT backend. Vulkan keeps image normalization, Gaussian and Difference-of-Gaussians pyramids, keypoint detection and refinement, orientation assignment, descriptor generation, reciprocal matching and homography RANSAC on the compute device. Batched and tiled extraction and matching evaluate the same temporal pair plan within a bounded VRAM working set.
 
-Both backends produce the same kind of accepted frame pairs and use the same global-evidence, local-resolution, boundary and EditMap stages. Selecting Vulkan changes where SIFT/RANSAC runs; it does not enable a separate alignment algorithm.
+Both backends produce the same kind of accepted frame pairs and use the same global-evidence, local-resolution, boundary and EditMap stages. Selecting Vulkan executes SIFT/RANSAC on the compute device while preserving the shared alignment algorithm.
 
 ### Why an audio format is required
 
-When Language audio is imported, Deep analysis requires an audio format and a scope of `Lang` or `All` regardless of what the phases produce. The requirement is decided from the configuration before the batch starts, so it holds even for episodes whose analysis finds only a constant delay and no operations: every Language track in the batch is rendered.
+When Language audio is imported, Deep analysis requires an audio format and a scope of `Lang` or `All` for the complete batch. The requirement is decided from the configuration before the batch starts, and every Language track is rendered, including constant-delay episodes with zero operations.
 
 Speed correction carries the same requirement, for the same reason. Both are timeline corrections that reach the audio samples. See [Remux Synchronization](Remux-Synchronization#audio-format-requirement).
 

@@ -27,7 +27,7 @@ MKVToolNix and MediaInfo are never downloaded and must always be installed manua
 
 ### Optional Vulkan backend for Deep analysis
 
-Deep analysis uses CPU SIFT by default. Selecting **Vulkan** under **Settings ▸ Advanced settings ▸ Deep Analysis ▸ SIFT backend** moves SIFT extraction, descriptor matching and homography RANSAC to the GPU. This requires:
+Frame-sync, Deep analysis and Speed correction use CPU SIFT by default. Selecting **Vulkan** under **Settings ▸ Advanced settings ▸ Analysis ▸ SIFT backend** moves SIFT extraction, descriptor matching and homography RANSAC to the GPU. This requires:
 
 - a Vulkan 1.2 loader;
 - a Vulkan compute device with timeline semaphore support;

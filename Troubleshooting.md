@@ -68,7 +68,7 @@ The container user cannot write the target. Set `user: "1000:1000"` to your own 
 
 ### Hardware acceleration does nothing
 
-There are two independent GPU paths. **Analysis ▸ Hardware Acceleration** affects ffmpeg decoding; **Deep Analysis ▸ SIFT backend ▸ Vulkan** affects SIFT matching. In Docker the device must first be passed through with `--gpus all` or `--device /dev/dri:/dev/dri`. Encoding always uses the software encoders.
+There are two independent GPU paths. **Analysis ▸ Hardware Acceleration** affects ffmpeg decoding; **Analysis ▸ SIFT backend ▸ Vulkan** affects SIFT matching for Frame-sync, Deep analysis and Speed correction. In Docker the device must first be passed through with `--gpus all` or `--device /dev/dri:/dev/dri`. Encoding always uses the software encoders.
 
 ### Vulkan cannot be selected
 
@@ -131,7 +131,7 @@ Remember **empty Keep fields keep everything**, not nothing.
 The detail panel gives a `Reason` when it fails outright.
 
 - **The releases are framed differently**: letterboxing, different crop, broadcast edge artefacts. Set **Crop src** / **Crop lang** (`L:R:T:B`) so the matcher compares equivalent pictures. This never crops the output.
-- **Too few usable scene cuts**: a mostly static or very dark episode gives the matcher little to work with. There is no configuration that adds detail that is not in the picture; use **Deep analysis**, or set the delay by hand with the per-episode **Delay** dialog once it is known.
+- **Too few distinctive SIFT features**: a mostly static, dark or repeated episode can leave no temporally unique monotone path. There is no configuration that adds detail that is not in the picture; use **Deep analysis**, or set the delay by hand with the per-episode **Delay** dialog once it is known.
 - **The edits differ.** Frame-sync produces a single offset. If the required delay changes mid-file, no setting will correct it: use **Deep analysis**.
 
 ### Speed correction uses the wrong direction
@@ -252,7 +252,7 @@ A conflict means two files would end up with the same name in the same folder, u
 Deep analysis decodes and compares many video frames; it is the slowest thing in Remux mode.
 
 - Enable **Hardware Acceleration** for ffmpeg decode.
-- Select **Deep Analysis ▸ SIFT backend ▸ Vulkan** to move SIFT extraction, descriptor matching and RANSAC to a compatible GPU. The selection probes availability before it is saved.
+- Select **Analysis ▸ SIFT backend ▸ Vulkan** to move SIFT extraction, descriptor matching and RANSAC to a compatible GPU. The selection probes availability before it is saved.
 - Under Docker, configure the required device passthrough and driver capabilities described in [Docker](Docker#gpu-acceleration-for-analysis).
 - Frame-sync is much faster and applies when the edits are the same.
 - Analyze a selection rather than the whole batch: select the rows that need it and press `F6`.

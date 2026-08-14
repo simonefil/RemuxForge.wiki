@@ -51,7 +51,7 @@ The correction is a **temporal stretch materialised by FFmpeg**: the imported La
 
 ## Frame-sync
 
-Frame-sync finds **one constant offset** between the two videos by comparing them visually. It extracts frames from both files, detects scene cuts, matches the cut signatures, and derives the delay that makes them align. That delay is then applied to the imported tracks.
+Frame-sync finds **one constant offset** between the two videos through SIFT. It compares an initial NxM window, resolves one monotone path on the real PTS of both files, verifies the result with sparse local SIFT checkpoints along the episode, then refines the final value in a short full-rate window for frame accuracy. The resulting delay is applied to the imported tracks.
 
 Use it when the edit is identical and only the starting point differs, different logo length, different amount of black at the head, a few seconds of trim.
 
@@ -74,15 +74,13 @@ SYNCHRONIZATION
 | `Checkpoints` | how many verification points along the episode agreed with the chosen offset |
 | `Reason` | appears when Frame-sync **failed**, explaining why |
 
-Frame-sync also runs an optional **global audio cross-check**: it correlates source and language audio over the whole file and compares that answer with the visual one. It is on by default (`Settings ▸ Advanced settings ▸ Frame Sync ▸ AudioGlobalEnabled`) and it exists to catch confident-but-wrong visual matches. It needs audio in both files to work with.
-
 How the offset is derived, and what the confidence value is computed from, is in [Internals](Internals#frame-sync-how-the-offset-is-found).
 
-Low confidence or an outright failure usually means: the two releases are cropped differently (see [Analysis crop](#analysis-crop)), the episode is mostly static or dark so there are too few usable scene cuts, or the edits differ. See [Troubleshooting](Troubleshooting#frame-sync-fails-or-reports-low-confidence).
+Low confidence or an outright failure usually means: the two releases are cropped differently (see [Analysis crop](#analysis-crop)), too few frames contain distinctive SIFT features, or the edits differ. See [Troubleshooting](Troubleshooting#frame-sync-fails-or-reports-low-confidence).
 
 ## Deep analysis
 
-Deep analysis builds a **timeline edit map**: not one offset but a list of cut and insert operations describing how the language release differs from the source, region by region. It handles:
+Deep analysis builds a **timeline edit map** containing cut and insert operations that describe how the language release differs from the source, region by region. It handles:
 
 - scenes removed from one release
 - scenes added to one release
@@ -117,7 +115,7 @@ Validation reports this before anything runs:
 - `DeepAnalysis requires an audio format when Language audio tracks are imported`
 - `With Speed Correction or DeepAnalysis the minimum audio scope is Language`
 
-Deep analysis applies the requirement **per batch, not per episode**: every Language track is processed even where an episode produces no cut or insert operations. An episode whose analysis finds only a constant delay is still rendered.
+Deep analysis applies the requirement **to the complete batch**: every Language track is processed, including episodes whose analysis produces a constant delay with zero cut or insert operations.
 
 The detail panel labels these renders `mandatory Speed/Deep conversion`, to distinguish them from a conversion requested through the scope alone.
 
@@ -125,9 +123,9 @@ FLAC keeps the result lossless. `Lang` restricts the work to the imported tracks
 
 ### How boundaries are found
 
-Deep analysis is visual. SIFT correspondences first build global evidence, including explicit gaps and ambiguous support, then resolve each suspicious region into one canonical monotone path with zero, one or more observable offset regimes. A dropout of SIFT features is not an edit. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms the regimes. The resulting EditMap is rejected unless its ordered operations reproduce the offset changes of the canonical path.
+Deep analysis is visual. SIFT correspondences first build global evidence, including explicit gaps and ambiguous support, then resolve each suspicious region into one canonical monotone path with zero, one or more observable offset regimes. Feature dropouts remain uncertain intervals. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms the regimes. Ordered operations that reproduce the canonical path's offset changes form the validated EditMap.
 
-Audio is rebuilt from that visual edit map but is not used to discover or move its boundaries. The audio format requirement comes from enabling Deep analysis for a batch that imports Language audio, not from the presence of a same-language audio pair.
+Audio is rebuilt from the visual edit map. Boundary discovery and refinement use visual temporal evidence. Enabling Deep analysis for a batch that imports Language audio activates the audio format requirement for every imported Language track.
 
 ### Diagnostics
 
@@ -138,7 +136,7 @@ For investigating a bad result, the CLI can dump the full analysis:
 --deep-analysis-diagnostics
 ```
 
-JSON lands in `.remux-forge/framesync-diagnostics/` and `.remux-forge/deepanalysis-diagnostics/`. There is no WebUI toggle for these.
+JSON lands in `.remux-forge/framesync-diagnostics/` and `.remux-forge/deepanalysis-diagnostics/`. Diagnostic export is a CLI facility.
 
 ## Manual delay
 
@@ -237,16 +235,13 @@ The detail panel's `AUDIO PROCESSING` section reports what actually happened per
 
 | Section | Fields |
 |---|---|
-| Analysis | Hardware Acceleration, FrameWidth, FrameHeight, NumCheckPoints, MinValidPoints |
-| Frame Sync | SourceDurationSec, LangDurationSec, MinValidPoints, AudioGlobalEnabled |
-| Deep Analysis | SIFT backend |
-| Timeouts | SubtitleEditFfmpegTimeoutMs |
+| Analysis | Hardware Acceleration, SIFT backend |
 
-**Hardware Acceleration** controls ffmpeg GPU decoding. It is off by default and requires a selected ffmpeg method; if one hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** independently selects CPU/OpenCV or Vulkan/GPU matching for Deep analysis. Neither setting enables hardware encoding.
+**Hardware Acceleration** controls ffmpeg GPU decoding. It is off by default and requires a selected ffmpeg method; if one hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** selects CPU/OpenCV or Vulkan/GPU matching jointly for Frame-sync, Deep analysis and Speed correction. Neither setting enables hardware encoding.
 
-The remaining fields are matching thresholds: how many points are checked, how many must agree, and at what resolution frames are compared. They are set to values tuned against the analysis as a whole, and changing them shifts the balance between speed and reliability in ways that are not visible in the result: a lowered threshold produces a confident-looking offset from weaker evidence. **Reset Defaults** in the dialog restores the shipped values.
+Frame dimensions, checkpoint counts, confidence thresholds, scan durations and timeouts remain available in `appsettings.json`, but are deliberately not user controls: they are calibrated parts of the matching algorithms. **Reset Defaults** restores only the fields offered by the dialog.
 
-Each field is described in [Settings Reference](Settings-Reference#advanced-settings), along with the larger set exposed only in `appsettings.json`.
+The internal values are described in [Settings Reference](Settings-Reference#advanced-settings).
 
 ## Next
 

@@ -90,7 +90,7 @@ Deep analysis builds a **timeline edit map**: not one offset but a list of cut a
 - recap or next-episode-preview differences
 - any edit that makes the required delay change mid-file
 
-Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. Its adaptive SIFT discovery, temporal plateau construction and frame-level boundary refinement are described in [Internals](Internals#deep-analysis-how-the-edit-map-is-built). The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
+Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. It builds global SIFT evidence, resolves only suspicious regions at full rate, then refines the resulting frame-level boundaries; [Internals](Internals#deep-analysis-how-the-edit-map-is-built) describes the process. The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
 
 ```text
 SYNCHRONIZATION
@@ -125,7 +125,7 @@ FLAC keeps the result lossless. `Lang` restricts the work to the imported tracks
 
 ### How boundaries are found
 
-Deep analysis is visual. SIFT correspondences establish the stable offset plateaus and local SIFT comparisons locate the crossover between the old and new timeline. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms it. The resulting edit map is rejected unless its ordered operations reproduce the offset changes of the detected plateaus.
+Deep analysis is visual. SIFT correspondences first build global evidence, including explicit gaps and ambiguous support, then resolve each suspicious region into one canonical monotone path with zero, one or more observable offset regimes. A dropout of SIFT features is not an edit. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms the regimes. The resulting EditMap is rejected unless its ordered operations reproduce the offset changes of the canonical path.
 
 Audio is rebuilt from that visual edit map but is not used to discover or move its boundaries. The audio format requirement comes from enabling Deep analysis for a batch that imports Language audio, not from the presence of a same-language audio pair.
 
@@ -242,7 +242,7 @@ The detail panel's `AUDIO PROCESSING` section reports what actually happened per
 | Deep Analysis | SIFT backend |
 | Timeouts | SubtitleEditFfmpegTimeoutMs |
 
-**Hardware Acceleration** controls ffmpeg GPU decoding. **SIFT backend** independently selects CPU/OpenCV or Vulkan/GPU matching for Deep analysis. Neither setting enables hardware encoding.
+**Hardware Acceleration** controls ffmpeg GPU decoding. It is off by default and requires a selected ffmpeg method; if one hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** independently selects CPU/OpenCV or Vulkan/GPU matching for Deep analysis. Neither setting enables hardware encoding.
 
 The remaining fields are matching thresholds: how many points are checked, how many must agree, and at what resolution frames are compared. They are set to values tuned against the analysis as a whole, and changing them shifts the balance between speed and reliability in ways that are not visible in the result: a lowered threshold produces a confident-looking offset from weaker evidence. **Reset Defaults** in the dialog restores the shipped values.
 

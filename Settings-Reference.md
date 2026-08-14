@@ -149,7 +149,7 @@ Analysis tuning. The dialog exposes 12 fields across five sections; `appsettings
 
 | Section | Field | Config key | Default |
 |---|---|---|---|
-| Analysis | Hardware Acceleration | `Advanced.Ffmpeg.HardwareAcceleration` | `true` |
+| Analysis | Hardware Acceleration | `Advanced.Ffmpeg.HardwareAcceleration` | `false` |
 | Analysis | FrameWidth | `Advanced.VideoSync.FrameWidth` | `320` |
 | Analysis | FrameHeight | `Advanced.VideoSync.FrameHeight` | `240` |
 | Analysis | NumCheckPoints | `Advanced.VideoSync.NumCheckPoints` | `9` |
@@ -162,7 +162,7 @@ Analysis tuning. The dialog exposes 12 fields across five sections; `appsettings
 | Deep Analysis | SIFT backend | `Advanced.DeepAnalysis.SiftBackend` | `cpu` |
 | Timeouts | SubtitleEditFfmpegTimeoutMs | `Advanced.SubtitleEdit.FfmpegTimeoutMs` | `300000` |
 
-**Hardware Acceleration** controls only ffmpeg video decoding during analysis. **SIFT backend** independently selects OpenCV on CPU or `RemuxForge.Vulkan` on the GPU for Deep analysis feature extraction, descriptor matching and homography RANSAC. CPU is the default. Selecting Vulkan immediately probes the runtime, device and compute pipeline; a failed probe reports the reason and restores CPU. Under Docker the device also has to be passed through. See [Docker](Docker#gpu-acceleration-for-analysis).
+**Hardware Acceleration** controls only ffmpeg video decoding during analysis. It is disabled by default and becomes usable only after the dialog has probed and selected an explicit ffmpeg method. If an individual hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** independently selects OpenCV on CPU or `RemuxForge.Vulkan` on the GPU for Deep analysis feature extraction, descriptor matching and homography RANSAC. CPU is the default. Selecting Vulkan immediately probes the runtime, device and compute pipeline; a failed probe reports the reason and restores CPU. Under Docker the device also has to be passed through. See [Docker](Docker#gpu-acceleration-for-analysis).
 
 > The remaining fields are matching thresholds, tuned against the analysis as a whole. Changing them alters what the matcher accepts as a valid result, and a weakened threshold yields an offset that looks as confident as a correct one. If a sync problem is being investigated, [Troubleshooting](Troubleshooting#remux-synchronization) lists the remedies that do not involve these values. **Reset Defaults** in the dialog restores the shipped settings.
 

@@ -101,33 +101,39 @@ When the two files have different frame rates, sampling is normalised to a commo
 
 ## Deep analysis: how the edit map is built
 
-Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. The current pipeline uses SIFT and black-frame evidence; it does not mix in SSIM or MSE fallbacks.
+Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source, region by region. The pipeline uses SIFT and black-frame evidence; it does not mix in SSIM or MSE fallbacks. It treats a missing or ambiguous visual match as uncertainty, never as an edit by itself.
 
 ### Phase 1: adaptive PTS discovery
 
-The source and language timelines are sampled uniformly on their real PTS. Black runs are indexed separately for boundary refinement. A leading bootstrap compares a bounded opening region densely enough to establish the initial relationship without applying an all-pairs comparison to the whole episode.
+The source and language timelines are sampled on their real PTS. Black runs are indexed separately for later boundary refinement. A leading bootstrap compares a bounded opening region densely enough to establish the initial relationship without applying an all-pairs comparison to the whole episode.
 
 Each requested pair is accepted only through SIFT feature correspondence and homography RANSAC. The backend is either OpenCV on CPU or `RemuxForge.Vulkan`; both feed the same temporal evidence model.
 
-### Phase 2: sparse tracking
+### Phase 2: global temporal evidence
 
-The explicit source-to-language scale is applied before tracking. A banded pass follows the current offset across the timeline instead of constructing a full episode-wide M×N matrix. Every checkpoint is resolved from an actual cluster of SIFT correspondences; an unsupported transition rejects the analysis rather than selecting another algorithm.
+The explicit source-to-language scale is applied before tracking. A banded global pass divides the source timeline into overlapping scheduling slices. For each slice it preserves every supported temporal mode, rather than collapsing the evidence to one winner. A slice can also be an explicit gap, and it records temporally ambiguous many-to-many support separately from strong support.
 
-### Phase 3: temporal plateaus
+The global pass does not decide edit operations. It opens and merges **candidate regions** when support changes regime, becomes multimodal or ambiguous, contains a gap, loses monotone coverage, or black-run duration evidence disagrees. Slice size is a performance detail, not a minimum edit duration or a semantic boundary.
 
-Accepted matches are ordered into a monotone chain and grouped into **plateaus**, contiguous regions where one constant offset holds. Timeline coverage and topology must be sufficient and coherent. A file with no edits produces one plateau, an initial delay and no operations; a change between adjacent plateaus represents one candidate cut or insert.
+### Phase 3: local multi-regime resolution
 
-### Phase 4: frame-level boundary and edit-map validation
+Each merged candidate region is extracted once at full rate. Small regions use a dense pair matrix; larger ones use tiled, streaming bands derived from the global evidence, so neither the full episode nor its feature set has to remain resident.
 
-Plateau transitions define bounded local corridors. Deep analysis compares frames inside each corridor to find the common-side crossover between the old and new offsets. If source and language contain one compatible pair of black runs, that boundary is preferred only after a full-rate SIFT gate confirms it. Otherwise the local SIFT crossover supplies the boundary.
+Accepted SIFT pairs become strong only when they are reciprocal and temporally unique. Ambiguous pairs remain diagnostic evidence but cannot alone establish a new regime. The resolver then chooses one deterministic monotone path through the strong pairs and segments it into zero, one or more observable offset regimes.
 
-The offset delta classifies the operation as a cut or insert and determines its duration. The completed map is simulated against the plateau sequence: operation order, coordinates, positive durations and cumulative deltas must reconstruct the observed timeline. Any inconsistency rejects the entire map rather than applying a partial result.
+A gap or a run of featureless frames is a dropout when the same regime is supported on both sides. A cut or insert requires distinct observable regimes before and after it. There is no fixed minimum duration: a short, persistent and observable edit is retained, while an unobservable intermediate regime is not invented. The same rules apply at EOF; an unresolved divergent tail is not converted into a speculative terminal edit.
+
+### Phase 4: frame-level boundaries and EditMap validation
+
+Every resolved local transition supplies an offset delta, which classifies the operation as a cut or insert and determines its duration. The initial boundary lies between the last strong frame of the preceding regime and the first strong frame of the following one. Compatible black runs may refine that boundary only after SIFT has established the regimes; otherwise the SIFT frame boundary is retained.
+
+One local region may yield multiple operations. The completed map is replayed against the canonical temporal path: operation order, coordinates, positive durations and cumulative offset changes must reconstruct all strong evidence. Any contradiction rejects the map rather than applying a partial result or falling back to another alignment algorithm.
 
 ### Backend execution
 
 CPU is the default SIFT backend. Vulkan keeps image normalization, Gaussian and Difference-of-Gaussians pyramids, keypoint detection and refinement, orientation assignment, descriptor generation, reciprocal matching and homography RANSAC on the compute device. Extraction and matching are batched and tiled so the same temporal pair plan is evaluated without requiring the whole episode to fit in VRAM.
 
-Both backends produce the same kind of accepted frame pairs and use the same plateau, boundary and edit-map stages. Selecting Vulkan changes where SIFT/RANSAC runs; it does not enable a separate alignment algorithm.
+Both backends produce the same kind of accepted frame pairs and use the same global-evidence, local-resolution, boundary and EditMap stages. Selecting Vulkan changes where SIFT/RANSAC runs; it does not enable a separate alignment algorithm.
 
 ### Why an audio format is required
 

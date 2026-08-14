@@ -142,7 +142,7 @@ The CLI accepts an explicit `--stretch-factor`; the UI intentionally limits the 
 
 ### `Deep analysis needs an audio format`
 
-Deep analysis found real cut/insert operations, so the imported audio has to be rebuilt onto the new timeline. Which requires re-encoding. Set **Audio format** (FLAC keeps it lossless) and **Audio scope** to `Lang`. See [Remux Audio and Video](Remux-Audio-and-Video).
+Deep analysis rewrites the imported Language-audio timeline for the whole batch, even when a particular episode resolves to a constant delay and zero operations. Set **Audio format** (FLAC keeps it lossless) and **Audio scope** to `Lang` or `All`. See [Remux Audio and Video](Remux-Audio-and-Video).
 
 ### Audio is still out of sync after merging
 

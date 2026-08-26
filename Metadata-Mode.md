@@ -49,7 +49,7 @@ A single `Remove track` rule in an otherwise header-only preset turns a 30-secon
 8. **Click a row** and read the preview panel. Open **Simulation detail** to see every changed field with its before and after values.
 9. **Press `F9`** to apply to the selected file, or **`F10`** for everything analysed.
 
-![Metadata after analyze](images/metadata-after-analyze.png) 
+![Metadata after analyze](images/metadata-after-analyze.png)
 
 **Apply to one file first.** `F9` on a single row, then re-scan and check the result, before running `F10` across a library.
 
@@ -129,7 +129,7 @@ It is restricted:
 
 Rejections are explicit: `Manual edit cannot remove tracks or require remux`, `UI-managed tags do not include: X`. Applied changes are recorded under the rule description `Manual edit` so they show up in the same place as preset changes.
 
-![Manual edit](images/metadata-manual-edit.png) 
+![Manual edit](images/metadata-manual-edit.png)
 
 Manual edit works on the selected scanned file, so `F5` has to have run first.
 

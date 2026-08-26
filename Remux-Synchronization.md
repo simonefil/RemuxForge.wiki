@@ -51,7 +51,7 @@ The correction is a **temporal stretch materialised by FFmpeg**: the imported La
 
 ## Frame-sync
 
-Frame-sync finds **one constant offset** between the two videos through SIFT. It compares an initial NxM window, resolves one monotone path on the real PTS of both files, verifies the result with sparse local SIFT checkpoints along the episode, then refines the final value in a short full-rate window for frame accuracy. The resulting delay is applied to the imported tracks.
+Frame-sync finds **one constant offset** after first normalizing the geometry of the two pictures. It uses shared-audio correlation for the initial search when possible, otherwise dHash votes from visual windows at several positions in the episode. Full-rate dHash checkpoints distributed through the file then measure and verify the final offset. The resulting delay is applied to the imported tracks.
 
 Use it when the edit is identical and only the starting point differs, different logo length, different amount of black at the head, a few seconds of trim.
 
@@ -76,7 +76,7 @@ SYNCHRONIZATION
 
 How the offset is derived, and what the confidence value is computed from, is in [Internals](Internals#frame-sync-how-the-offset-is-found).
 
-Low confidence or an outright failure usually means: the two releases are cropped differently (see [Analysis crop](#analysis-crop)), too few frames contain distinctive SIFT features, or the edits differ. See [Troubleshooting](Troubleshooting#frame-sync-fails-or-reports-low-confidence).
+Low confidence or an outright failure usually means: the common picture geometry could not be established, too few checkpoint frames are visually measurable, or the edits differ. See [Analysis crop](#analysis-crop) and [Troubleshooting](Troubleshooting#frame-sync-fails-or-reports-low-confidence).
 
 ## Deep analysis
 
@@ -88,7 +88,7 @@ Deep analysis builds a **timeline edit map** containing cut and insert operation
 - recap or next-episode-preview differences
 - any edit that makes the required delay change mid-file
 
-Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. It builds global SIFT evidence, resolves only suspicious regions at full rate, then refines the resulting frame-level boundaries; [Internals](Internals#deep-analysis-how-the-edit-map-is-built) describes the process. The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
+Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. It normalizes geometry, decodes one dHash/luminance signal for every frame, measures the global offset profile and turns persistent steps in that profile into frame-level operations. [Internals](Internals#deep-analysis-how-the-edit-map-is-built) describes the process. The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
 
 ```text
 SYNCHRONIZATION
@@ -98,7 +98,7 @@ SYNCHRONIZATION
     Insert src 00:12:04.100 duration 8.0s
 ```
 
-It is substantially slower than the other methods because it decodes and compares a large number of frames. Advanced settings independently offer GPU decode through ffmpeg and GPU SIFT through Vulkan; see [Settings Reference](Settings-Reference#advanced-settings) and [Docker](Docker#gpu-acceleration-for-analysis).
+It is substantially slower than the other methods because it decodes and compares the complete video timelines. Advanced settings independently offer FFmpeg hardware decode and Vulkan visual compute; see [Settings Reference](Settings-Reference#advanced-settings) and [Docker](Docker#gpu-acceleration-for-analysis).
 
 ### Audio format requirement
 
@@ -123,9 +123,11 @@ FLAC keeps the result lossless. `Lang` restricts the work to the imported tracks
 
 ### How boundaries are found
 
-Deep analysis is visual. SIFT correspondences first build global evidence, including explicit gaps and ambiguous support, then resolve each suspicious region into one canonical monotone path with zero, one or more observable offset regimes. Feature dropouts remain uncertain intervals. When a transition lies on black frames, paired black runs provide the preferred boundary after SIFT confirms the regimes. Ordered operations that reproduce the canonical path's offset changes form the validated EditMap.
+Deep analysis is video-led. The dHash profile establishes the offset plateaus and their transitions; full-rate frame distances, black runs and frames exclusive to one plateau refine each boundary. Operation duration is remeasured from the offsets on stable windows at both sides rather than from the width of a detected region.
 
-Audio is rebuilt from the visual edit map. Boundary discovery and refinement use visual temporal evidence. Enabling Deep analysis for a batch that imports Language audio activates the audio format requirement for every imported Language track.
+When a shared audio track is available, its envelope is corroborating evidence: it can select a point inside an ambiguous black interval and reject a visual step that has no matching audio offset change. If shared audio is unavailable or not measurable, the visual pipeline remains valid. The completed map must still explain a calibrated fraction of frames over the whole episode.
+
+Audio is rebuilt from the resulting visual edit map. Enabling Deep analysis for a batch that imports Language audio activates the audio format requirement for every imported Language track.
 
 ### Diagnostics
 
@@ -136,7 +138,7 @@ For investigating a bad result, the CLI can dump the full analysis:
 --deep-analysis-diagnostics
 ```
 
-JSON lands in `.remux-forge/framesync-diagnostics/` and `.remux-forge/deepanalysis-diagnostics/`. Diagnostic export is a CLI facility.
+The optional exports land in `.remux-forge/framesync-diagnostics/` and `.remux-forge/deepanalysis-diagnostics/`. In addition, every Deep analysis run records `configuration.json`, `result.json` and `run.log` under `.remux-forge/deepanalysis-runs/`, including rejected and cancelled runs.
 
 ## Manual delay
 
@@ -159,7 +161,7 @@ Positive values delay the track; negative values pull it earlier.
 
 ## Analysis crop
 
-Frame-sync and Deep analysis compare *pictures*. If one release is letterboxed and the other is not, or one carries broadcast edge artefacts, the comparison degrades or fails even though the content is identical.
+Frame-sync and Deep analysis compare *pictures*. Before temporal matching, RemuxForge detects stable black borders from multiple informative frames distributed across each file, then estimates X/Y scale and translation from secure SIFT/RANSAC matches.
 
 **Crop src** and **Crop lang** take pixels to remove, in the format `L:R:T:B`, measured on the original frame **before** any scaling:
 
@@ -168,11 +170,11 @@ Crop src:  0:0:130:130      # remove 130px of black bar top and bottom
 Crop lang: 8:8:0:0          # remove 8px of edge noise left and right
 ```
 
-Empty or `0:0:0:0` disables it.
+Empty or `0:0:0:0` leaves automatic border detection enabled. A non-zero value overrides the automatically detected active rectangle for that file; use it for non-black overscan, unstable edge artefacts or a border the detector cannot classify reliably.
 
 **This only affects the frames used for matching. It never crops the output video.** RemuxForge is not re-framing your file; it is telling the matcher which part of the picture to trust.
 
-Reach for this when Frame-sync fails or reports low confidence on releases you can see are framed differently.
+Reach for this only when the automatic geometry bootstrap reports a crop/geometry failure or the visible active picture contains edge material that should deliberately be ignored.
 
 ## Subtitle canvas rewrite
 
@@ -235,9 +237,9 @@ The detail panel's `AUDIO PROCESSING` section reports what actually happened per
 
 | Section | Fields |
 |---|---|
-| Analysis | Hardware Acceleration, SIFT backend |
+| Analysis | Hardware Acceleration, Vision backend |
 
-**Hardware Acceleration** controls ffmpeg GPU decoding. It is off by default and requires a selected ffmpeg method; if one hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** selects CPU/OpenCV or Vulkan/GPU matching jointly for Frame-sync, Deep analysis and Speed correction. Neither setting enables hardware encoding.
+**Hardware Acceleration** probes and enables an explicit FFmpeg hardware method for analysis decode. **Vision backend** selects CPU or Vulkan for visual compute: geometry SIFT/RANSAC, Deep-analysis dHash, and Speed-correction matching. Frame-sync deliberately keeps its short temporal dHash windows on CPU. Neither setting enables hardware encoding, and analysis never overrides the user's choices.
 
 Frame dimensions, checkpoint counts, confidence thresholds, scan durations and timeouts remain available in `appsettings.json`, but are deliberately not user controls: they are calibrated parts of the matching algorithms. **Reset Defaults** restores only the fields offered by the dialog.
 

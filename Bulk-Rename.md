@@ -14,7 +14,7 @@ For recipes, see the [bulk rename section](Examples-Metadata#bulk-rename-recipes
 
 A scan is required. Without one you get `No scanned Metadata files: select input and run scan before renaming`.
 
-![Advanced Rename](images/rename-dialog.png) 
+![Advanced Rename](images/rename-dialog.png)
 
 ## The workflow
 

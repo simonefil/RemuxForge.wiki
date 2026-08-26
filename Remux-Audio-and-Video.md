@@ -111,7 +111,7 @@ Open **Settings ▸ Encoding profiles** (Remux mode only), press **[New]**, and 
 
 ![Encoding profiles](images/encoding-profiles-dialog.png)
 
-Three software encoders are available. There is **no hardware encoding**. GPU support is limited to analysis: ffmpeg decode and optional Vulkan SIFT matching.
+Three software encoders are available. There is **no hardware encoding**. GPU support is limited to optional FFmpeg decode and Vulkan visual analysis.
 
 | Field | Notes |
 |---|---|

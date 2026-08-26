@@ -25,9 +25,9 @@ MKVToolNix and MediaInfo are never downloaded and must always be installed manua
 
 > **Install the MediaInfo *CLI* package, not the GUI application.** The GUI does not provide the `mediainfo` executable, and Metadata mode cannot scan without it.
 
-### Optional Vulkan backend for Deep analysis
+### Optional Vulkan vision backend
 
-Frame-sync, Deep analysis and Speed correction use CPU SIFT by default. Selecting **Vulkan** under **Settings ▸ Advanced settings ▸ Analysis ▸ SIFT backend** moves SIFT extraction, descriptor matching and homography RANSAC to the GPU. This requires:
+Visual analysis uses the CPU by default. Selecting **Vulkan** under **Settings ▸ Advanced settings ▸ Analysis ▸ Vision backend** moves the shared SIFT/RANSAC geometry bootstrap, Deep-analysis dHash computation and Speed-correction matching to the GPU. Frame-sync still performs its short temporal dHash scans on the CPU. Vulkan requires:
 
 - a Vulkan 1.2 loader;
 - a Vulkan compute device with timeline semaphore support;
@@ -45,7 +45,7 @@ sudo apt install libvulkan1 mesa-vulkan-drivers
 
 NVIDIA systems use the Vulkan ICD supplied by the proprietary driver. A Vulkan SDK is not required to run RemuxForge.
 
-macOS has no native Vulkan driver. Install the [Vulkan SDK for macOS](https://vulkan.lunarg.com/) and its MoltenVK runtime, then make the loader and MoltenVK ICD available to the process as described by the SDK installer. CPU SIFT remains available without MoltenVK.
+macOS has no native Vulkan driver. Install the [Vulkan SDK for macOS](https://vulkan.lunarg.com/) and its MoltenVK runtime, then make the loader and MoltenVK ICD available to the process as described by the SDK installer. CPU visual analysis remains available without MoltenVK.
 
 The Docker image already contains the Vulkan loader and Mesa ICDs. GPU device and driver exposure is configured when the container starts; see [Docker](Docker#gpu-acceleration-for-analysis).
 
@@ -173,6 +173,7 @@ Layout:
 ├── presets/
 │   └── metadata/                 metadata presets (*.json) created in the WebUI
 ├── temp/                         intermediate files (overridable in Tool paths)
+├── deepanalysis-runs/            per-run configuration, log and result
 ├── deepanalysis-diagnostics/     JSON dumps, only when diagnostics are enabled
 └── framesync-diagnostics/        JSON dumps, only when diagnostics are enabled
 ```

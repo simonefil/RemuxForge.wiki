@@ -302,7 +302,7 @@ ENCODING
   Size: 4.21 GB -> 2.05 GB (reduction 51%)
 ```
 
-**Run one episode with `F9` first.** Check the size, the time and the picture before committing a season. There is no hardware encoding. GPU support is limited to analysis: ffmpeg decode and optional Vulkan SIFT matching.
+**Run one episode with `F9` first.** Check the size, the time and the picture before committing a season. There is no hardware encoding. GPU support is limited to optional FFmpeg decode and Vulkan visual analysis.
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \

@@ -68,18 +68,18 @@ The container user cannot write the target. Set `user: "1000:1000"` to your own 
 
 ### Hardware acceleration does nothing
 
-There are two independent GPU paths. **Analysis ▸ Hardware Acceleration** affects ffmpeg decoding; **Analysis ▸ SIFT backend ▸ Vulkan** affects SIFT matching for Frame-sync, Deep analysis and Speed correction. In Docker the device must first be passed through with `--gpus all` or `--device /dev/dri:/dev/dri`. Encoding always uses the software encoders.
+There are two independent GPU paths. **Hardware Acceleration** affects FFmpeg decoding during analysis; **Analysis ▸ Vision backend ▸ Vulkan** affects visual compute. In Docker the device must first be passed through with `--gpus all` or `--device /dev/dri:/dev/dri`. Encoding always uses the software encoders, and analysis never enables either path on its own.
 
 ### Vulkan cannot be selected
 
-The settings dialog initializes the actual Vulkan SIFT pipeline before accepting the selection. A failure means the process cannot see a Vulkan 1.2 loader and a compatible compute device with timeline semaphores.
+The settings dialog initializes the Vulkan runtime, device and SIFT compute pipeline before accepting the selection. A failure means the process cannot see a Vulkan 1.2 loader and a compatible compute device with timeline semaphores.
 
 - Windows: update or install the GPU vendor driver.
 - Linux: install `libvulkan1` and the correct vendor ICD; Intel/AMD commonly use `mesa-vulkan-drivers`.
 - macOS: install the Vulkan SDK and MoltenVK runtime.
 - Docker: use a Linux host, expose the GPU, and include `graphics` in `NVIDIA_DRIVER_CAPABILITIES` on NVIDIA.
 
-The error shown in the dialog is the probe result. CPU remains selected after a failure. See [Installation](Installation#optional-vulkan-backend-for-deep-analysis) and [Docker](Docker#gpu-acceleration-for-analysis).
+The error shown in the dialog is the probe result. CPU remains selected after a failure. See [Installation](Installation#optional-vulkan-vision-backend) and [Docker](Docker#gpu-acceleration-for-analysis).
 
 ## Remux: scanning and matching
 
@@ -130,8 +130,8 @@ Remember **empty Keep fields keep everything**, not nothing.
 
 The detail panel gives a `Reason` when it fails outright.
 
-- **The releases are framed differently**: letterboxing, different crop, broadcast edge artefacts. Set **Crop src** / **Crop lang** (`L:R:T:B`) so the matcher compares equivalent pictures. This never crops the output.
-- **Too few distinctive SIFT features**: a mostly static, dark or repeated episode can leave no temporally unique monotone path. There is no configuration that adds detail that is not in the picture; use **Deep analysis**, or set the delay by hand with the per-episode **Delay** dialog once it is known.
+- **Geometry bootstrap failed**: automatic border detection or the first-three-minute SIFT consensus could not establish a common picture. Use **Crop src** / **Crop lang** (`L:R:T:B`) only when non-black overscan or unstable edges defeat the automatic crop. This never crops the output.
+- **Too few measurable frames**: dark, static or repeated checkpoint windows may not provide enough dHash support. Use Deep analysis, or set the delay by hand with the per-episode **Delay** dialog once it is known.
 - **The edits differ.** Frame-sync produces a single offset. If the required delay changes mid-file, no setting will correct it: use **Deep analysis**.
 
 ### Speed correction uses the wrong direction
@@ -251,8 +251,8 @@ A conflict means two files would end up with the same name in the same folder, u
 
 Deep analysis decodes and compares many video frames; it is the slowest thing in Remux mode.
 
-- Enable **Hardware Acceleration** for ffmpeg decode.
-- Select **Analysis ▸ SIFT backend ▸ Vulkan** to move SIFT extraction, descriptor matching and RANSAC to a compatible GPU. The selection probes availability before it is saved.
+- Enable **Hardware Acceleration** for FFmpeg GPU decode.
+- Select **Analysis ▸ Vision backend ▸ Vulkan** to move Deep-analysis dHash and shared geometry work to a compatible GPU. The selection probes availability before it is saved.
 - Under Docker, configure the required device passthrough and driver capabilities described in [Docker](Docker#gpu-acceleration-for-analysis).
 - Frame-sync is much faster and applies when the edits are the same.
 - Analyze a selection rather than the whole batch: select the rows that need it and press `F6`.

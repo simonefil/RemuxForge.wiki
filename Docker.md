@@ -90,16 +90,16 @@ Point `REMUXFORGE_LOG_FILE` inside a mounted volume (for example `/data/remuxfor
 
 ## GPU acceleration for analysis
 
-GPU acceleration has two independent controls:
+GPU acceleration has two independent mechanisms:
 
 | Control | Work moved to the GPU |
 |---|---|
-| **Hardware Acceleration** | ffmpeg video decoding during Frame-sync and Deep analysis |
-| **Analysis ▸ SIFT backend = Vulkan** | SIFT extraction, descriptor matching and homography RANSAC for Frame-sync, Deep analysis and Speed correction |
+| **Hardware Acceleration** | FFmpeg video decoding during analysis |
+| **Analysis ▸ Vision backend = Vulkan** | geometry SIFT/RANSAC, Deep-analysis dHash computation and Speed-correction visual matching |
 
 Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`). GPU settings have no effect on a plain remux.
 
-The image contains the Vulkan loader and Mesa ICDs. The host must still expose a compatible GPU and its driver to the Linux container. Vulkan SIFT is CPU by default and is enabled only after the settings dialog successfully probes the device.
+The image contains the Vulkan loader and Mesa ICDs. The host must still expose a compatible GPU and its driver to the Linux container. Visual compute uses the CPU by default and Vulkan is enabled only after the settings dialog successfully probes the device.
 
 **NVIDIA**: install the NVIDIA Container Toolkit on the host, then:
 
@@ -130,14 +130,14 @@ docker run -d \
   draknodd/remuxforge:latest
 ```
 
-After the container starts, configure the two controls independently:
+After the container starts, configure the mechanisms independently:
 
-- enable **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration** for ffmpeg decode;
-- select **Settings ▸ Advanced settings ▸ Analysis ▸ SIFT backend ▸ Vulkan** for GPU SIFT.
+- enable **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration** and select a probed FFmpeg method for GPU decode;
+- select **Settings ▸ Advanced settings ▸ Analysis ▸ Vision backend ▸ Vulkan** for GPU visual compute.
 
 Passing the device through is not enough on its own. Selecting Vulkan performs an immediate runtime/device probe and keeps CPU selected if the probe fails.
 
-GPU passthrough described here targets Docker Engine on a Linux host. Docker Desktop on macOS does not expose the host Metal GPU as a Vulkan device to this Linux container; use the native macOS build with MoltenVK for Vulkan SIFT.
+GPU passthrough described here targets Docker Engine on a Linux host. Docker Desktop on macOS does not expose the host Metal GPU as a Vulkan device to this Linux container; use the native macOS build with MoltenVK for Vulkan visual compute.
 
 ## Verifying the image
 

@@ -20,7 +20,6 @@ Building RemuxForge from source. For using it, start at [Home](Home).
 | `RemuxForge.Core` | all the logic: analysis, media handling, metadata, splitting, transcoding, configuration and localization. Both front ends depend on it. |
 | `RemuxForge.Cli` | the command-line entry point |
 | `RemuxForge.Web` | the Blazor Server WebUI |
-| `RemuxForge.Tests` | tests |
 
 Notable areas of `Core`:
 
@@ -52,12 +51,6 @@ dotnet build RemuxForge.Web -c Release
 
 # Docker image
 docker build -t remuxforge .
-```
-
-## Test
-
-```bash
-dotnet test RemuxForge.Tests
 ```
 
 ## Publish

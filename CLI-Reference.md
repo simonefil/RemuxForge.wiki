@@ -33,7 +33,7 @@ Option names are case-insensitive and leading dashes are stripped, so `-fs`, `--
 RemuxForge.Cli --help
 ```
 
-Note that the built-in help does not document metadata mode or the audio source fill options. This page does.
+The built-in help is a concise overview. This page also documents audio source fill, aliases, validation rules and the complete value formats.
 
 ## Common options
 

@@ -10,7 +10,7 @@ A fourth feature, **Bulk Rename**, lives inside Metadata mode and renames files 
 
 Most usage is through the **WebUI**, a browser interface that runs locally or on a headless server. This wiki is written for the WebUI. The [CLI Reference](CLI-Reference) covers scripting and automation.
 
-![RemuxForge WebUI](images/home-webui-overview.png) 
+![RemuxForge WebUI](images/home-webui-overview.png)
 
 ## Task index
 

@@ -20,6 +20,7 @@ The WebUI also accepts `--port <number>`, which takes precedence over `REMUXFORG
 ├── presets/
 │   └── metadata/                 metadata presets (*.json)
 ├── temp/                         intermediate files (path overridable)
+├── deepanalysis-runs/            configuration, log and result for every Deep analysis run
 ├── deepanalysis-diagnostics/     only when --deep-analysis-diagnostics is used
 └── framesync-diagnostics/        only when --framesync-diagnostics is used
 ```
@@ -100,7 +101,7 @@ FLAC compression is lossless at every level. Higher levels are slower to encode 
 
 Video re-encoding profiles, stored in `EncodingProfiles` as a list. Selected by name in the Remux configuration, or with `-ep <name>` on the CLI.
 
-Three software encoders. **There is no hardware encoding**. GPU support is limited to analysis: ffmpeg hardware decode and, when selected, Vulkan SIFT matching for Deep analysis.
+Three software encoders. **There is no hardware encoding**. GPU support is limited to FFmpeg decoding and, when selected, Vulkan visual analysis.
 
 ### libx264
 
@@ -143,16 +144,18 @@ Three software encoders. **There is no hardware encoding**. GPU support is limit
 
 ## Advanced settings
 
-The dialog exposes the two execution choices that are safe to change. `appsettings.json` holds the calibrated matching parameters. **Reset Defaults** restores only the fields exposed by the dialog.
+The dialog exposes the execution choices that are safe to change. `appsettings.json` holds the calibrated matching parameters. **Reset Defaults** restores only the fields exposed by the dialog.
 
 ### What the dialog shows
 
 | Section | Field | Config key | Default |
 |---|---|---|---|
 | Analysis | Hardware Acceleration | `Advanced.Ffmpeg.HardwareAcceleration` | `false` |
-| Analysis | SIFT backend | `Advanced.SiftBackend` | `cpu` |
+| Analysis | Vision backend | `Advanced.VisionBackend` | `cpu` |
 
-**Hardware Acceleration** controls only ffmpeg video decoding during analysis. It is disabled by default and becomes usable only after the dialog has probed and selected an explicit ffmpeg method. If an individual hardware frame extraction fails, RemuxForge retries that extraction in software. **SIFT backend** jointly selects OpenCV on CPU or `RemuxForge.Vulkan` on the GPU for Frame-sync, Deep analysis and Speed correction feature extraction, descriptor matching and homography RANSAC. CPU is the default. Selecting Vulkan immediately probes the runtime, device and compute pipeline; a failed probe reports the reason and restores CPU. Under Docker the device also has to be passed through. See [Docker](Docker#gpu-acceleration-for-analysis).
+**Hardware Acceleration** probes FFmpeg and stores the explicit method selected by the user. When enabled, analysis decodes use that method; a supported extraction path can retry in software after a hardware failure.
+
+**Vision backend** selects CPU or `RemuxForge.Vulkan` for visual computation. It covers the shared SIFT/RANSAC geometry bootstrap, Deep-analysis dHash generation and grid scans, and Speed-correction matching. Frame-sync uses the selected backend for geometry but deliberately keeps its short temporal dHash windows on CPU. Selecting Vulkan immediately probes the runtime, device and SIFT compute pipeline; a failed probe reports the reason and restores CPU. Under Docker the device also has to be passed through. Neither backend nor FFmpeg setting is changed automatically when an analysis starts. See [Docker](Docker#gpu-acceleration-for-analysis).
 
 > The remaining fields are matching thresholds, tuned against the analysis as a whole. Changing them alters what the matcher accepts as a valid result, and a weakened threshold yields an offset that looks as confident as a correct one. They remain available in `appsettings.json` for controlled diagnostics, not in the dialog. If a sync problem is being investigated, [Troubleshooting](Troubleshooting#remux-synchronization) lists the remedies that do not involve them.
 
@@ -213,7 +216,7 @@ The `Advanced` section of `appsettings.json` contains considerably more than the
   ],
 
   "Advanced": {
-    "SiftBackend": "cpu",
+    "VisionBackend": "cpu",
     "VideoSync":       { "FrameWidth": 320, "FrameHeight": 240,
                          "NumCheckPoints": 9, /* … */ },
     "SpeedCorrection": { "SourceStartSec": 0, "SourceDurationSec": 300,

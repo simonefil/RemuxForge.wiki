@@ -29,7 +29,7 @@ RemuxForge is a single page. There is no navigation and no page reloads. Everyth
 
 The mode switch shares the top row with the menu bar, pinned to the right-hand edge.
 
-![WebUI anatomy](images/home-webui-overview.png) 
+![WebUI anatomy](images/home-webui-overview.png)
 
 | # | Area | What it does |
 |---|---|---|

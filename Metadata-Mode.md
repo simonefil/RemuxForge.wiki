@@ -39,7 +39,7 @@ A single `Remove track` rule in an otherwise header-only preset turns a 30-secon
 
 ## Step by step
 
-1. Switch to **Metadata** with the mode switch.
+1. Select **Metadata** in the navigation rail.
 2. Set **Input**: press `F2`, or use the `[ .. ]` button on the toolbar. A single `.mkv` file or a folder.
 3. Tick **Subfolders** if the library is nested.
 4. Choose a **Preset** from the dropdown, or press `F3` to create one. See [Metadata Presets](Metadata-Presets).
@@ -160,8 +160,6 @@ Empties the file list, the analysis and the log for Metadata mode, and returns y
 
 - **`F3`: Preset editor.** Create and edit the IF/THEN rules that drive everything on this page. See [Metadata Presets](Metadata-Presets).
 - **`F11`: Bulk Rename.** Rename the files on disk. It is a separate operation with its own Rename button, because filename changes have nothing to do with metadata analysis. Requires a completed scan; afterwards the scan refreshes automatically. See [Bulk Rename](Bulk-Rename).
-
-Note that in Metadata mode, **View ▸ Pipeline opens the preset editor** rather than a pipeline preview dialog.
 
 ## Next
 

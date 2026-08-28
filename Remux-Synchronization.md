@@ -88,7 +88,7 @@ Deep analysis builds a **timeline edit map** containing cut and insert operation
 - recap or next-episode-preview differences
 - any edit that makes the required delay change mid-file
 
-Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. It normalizes geometry, decodes one dHash/luminance signal for every frame, measures the global offset profile and turns persistent steps in that profile into frame-level operations. [Internals](Internals#deep-analysis-how-the-edit-map-is-built) describes the process. The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
+Enable **Deep analysis (full analysis)** in the Synchronization section and analyze. It normalizes geometry, decodes one dHash/luminance signal for every frame, finds unambiguous temporal anchors and solves their globally consistent sequence of frame-quantized offset states. Transitions between those states become frame-level operations. [Internals](Internals#deep-analysis-how-the-edit-map-is-built) describes the process. The episode table's **Deep** column shows how many operations were found, and the detail panel lists them:
 
 ```text
 SYNCHRONIZATION
@@ -123,9 +123,9 @@ FLAC keeps the result lossless. `Lang` restricts the work to the imported tracks
 
 ### How boundaries are found
 
-Deep analysis is video-led. The dHash profile establishes the offset plateaus and their transitions; full-rate frame distances, black runs and frames exclusive to one plateau refine each boundary. Operation duration is remeasured from the offsets on stable windows at both sides rather than from the width of a detected region.
+Deep analysis is video-led. Unambiguous dHash anchors establish the global sequence of offset regimes; full-rate frame distances, black runs and frames exclusive to one regime refine each boundary. Operation duration is remeasured from the offsets on stable regions at both sides and quantized to Language frames rather than inferred from the width of a detected region.
 
-When a shared audio track is available, its envelope is corroborating evidence: it can select a point inside an ambiguous black interval and reject a visual step that has no matching audio offset change. If shared audio is unavailable or not measurable, the visual pipeline remains valid. The completed map must still explain a calibrated fraction of frames over the whole episode.
+When a shared audio track is available, its envelope is corroborating evidence: it can select a point inside an ambiguous black interval and settle a one-frame duration ambiguity. Only when the source has a duplicated cadence can a reliable audio measurement veto a visual step whose offset does not move. If shared audio is unavailable or not measurable, the visual pipeline remains valid. The completed map must still explain a calibrated fraction of frames over the whole episode.
 
 Audio is rebuilt from the resulting visual edit map. Enabling Deep analysis for a batch that imports Language audio activates the audio format requirement for every imported Language track.
 

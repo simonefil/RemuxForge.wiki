@@ -361,7 +361,7 @@ Two constraints apply:
 - **Frame-sync and Deep analysis are mutually exclusive.** Speed correction combines with either.
 - **Audio source fill requires** an audio format, a scope of `Lang` or `All`, a threshold, a source language and at least one mode.
 
-Use **View ▸ Pipeline** to confirm your combination produces the steps you expect before you run it.
+Analyze the files first and inspect the selected row's detail panel to confirm the planned result before processing.
 
 ## Next
 

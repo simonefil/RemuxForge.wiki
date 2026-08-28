@@ -1,6 +1,6 @@
 # Docker
 
-The image ships with every external tool already installed, MKVToolNix, MediaInfo and an ffmpeg 8.1 GPL build, and sets `LANG=C.UTF-8`. This is the least fiddly way to run RemuxForge on a server or NAS.
+The image ships with every external tool already installed, MKVToolNix, MediaInfo and an FFmpeg 9 stable GPL build, and sets `LANG=C.UTF-8`. This is the least fiddly way to run RemuxForge on a server or NAS.
 
 Only the WebUI is containerised. `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data` are baked into the image as defaults.
 

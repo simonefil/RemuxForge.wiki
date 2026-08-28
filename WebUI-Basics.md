@@ -4,41 +4,35 @@ This page covers the screen layout, the workflow common to all modes, the menus,
 
 ## The screen
 
-RemuxForge is a single page. There is no navigation and no page reloads. Everything happens in dialogs over one screen.
+RemuxForge is a single-page Blazor application. Web, Docker and Desktop render the same interface; there are no page reloads and the advanced editors open as modal workspaces.
 
 ```text
-   1  menu bar                                    2  mode switch
-   ↓                                                       ↓
-┌──────────────────────────────────────────────────────────────────┐
-│ File  Actions  Settings  View  Theme  Language  Help   R | S | M │
-├───────────────────────────────┬──────────────────────────────────┤
-│                               │                                  │
-│  work list                    │  detail / preview                │  3  two panels
-│  (episodes, files, segments)  │  (what will happen to the        │
-│                               │   selected row)                  │
-│                               │                                  │
-├───────────────────────────────┴──────────────────────────────────┤
-│ Log                                                              │  4  log panel
-│ [SCAN] 12 files found, 12 ready, 0 skipped                       │
-├──────────────────────────────────────────────────────────────────┤
-│ Global   [##########----------]  Episode [####--------]          │  5  progress
-├──────────────────────────────────────────────────────────────────┤
-│ F2 Config  F5 Scan  F6 Analyze  F7 All  F8 Skip  F9 Process ...  │  6  status bar
-└──────────────────────────────────────────────────────────────────┘
+┌──────────────┬───────────────────────────────────────────────────┐
+│ RemuxForge   │ Mode title                    File … Help          │
+│              ├───────────────────────────────────────────────────┤
+│ Remux        │ Scan  Analyze  Process …                  Stop    │
+│ Split        ├────────────────────────────┬──────────────────────┤
+│ Metadata     │ work list                  │ inspector            │
+│              │ episodes/files            │ detail and preview   │
+│              │                            │                      │
+│              ├────────────────────────────┴──────────────────────┤
+│              │ Log                                               │
+│ Info         ├───────────────────────────────────────────────────┤
+│              │ Global / current progress                         │
+│              ├───────────────────────────────────────────────────┤
+│              │ F2 Config  F5 Scan … F12 Stop                    │
+└──────────────┴───────────────────────────────────────────────────┘
 ```
 
-The mode switch shares the top row with the menu bar, pinned to the right-hand edge.
-
-![WebUI anatomy](images/home-webui-overview.png)
-
-| # | Area | What it does |
-|---|---|---|
-| 1 | **Menu bar** | File, Actions, Settings, View, Theme, Language, Help. Contents change per mode. Occupies the left of the top row. |
-| 2 | **Mode switch** | Remux / Split / Metadata, at the right-hand end of the same top row. The last mode used is restored on the next launch. |
-| 3 | **Panels** | Left: the list of things to be processed. Right: everything known about the selected row. |
-| 4 | **Log** | Append-only operation log, auto-scrolled to the bottom. Read this when something looks wrong. |
-| 5 | **Progress** | Two bars, **Global** across the batch, **Episode** within the current file. Shows `Ready` / `No operation running` when idle. |
-| 6 | **Status bar** | The same actions as the Actions menu, with their shortcut keys. The labels are clickable buttons. |
+| Area | What it does |
+|---|---|
+| **Navigation rail** | Switches between Remux, Split and Metadata and opens Info. Its toggle collapses it to icons only. The last mode is restored on the next launch. |
+| **Header menu** | File, Actions, Settings, Theme, Language and Help. Contents change per mode; keyboard mnemonics remain available. |
+| **Command toolbar** | Exposes the main commands for the active mode without opening a menu. At narrow desktop widths it scrolls horizontally instead of hiding actions. |
+| **Master/detail splitter** | Left: the work list. Right: detail, plan or preview for the selected row. Drag the separator to change their relative width. |
+| **Log** | Selectable and copyable operation log, automatically scrolled to the bottom. Read this when something looks wrong. |
+| **Progress** | Two bars, **Global** across the batch and **Episode** within the current file. Shows `Ready` / `No operation running` when idle. |
+| **Shortcut bar** | The same actions as the menu and toolbar, with their shortcut keys. Its labels are clickable buttons. |
 
 ## The three modes
 
@@ -68,9 +62,9 @@ Two things follow:
 
 Split mode has no separate analyze step. `F5` only lists the input files; the segment plan is computed by `F10`. Enable **Dry-run** to make `F10` print the plan without writing.
 
-## Menu bar
+## Header menu and command toolbar
 
-The menu bar changes per mode. Menus can be opened with the mouse, or with `Alt` + the underlined letter, then navigated with arrow keys and `Escape`.
+The menu changes per mode. Menus can be opened with the mouse, or with `Alt` + the underlined letter, then navigated with arrow keys and `Escape`. The command toolbar directly exposes the operations used most often; it does not replace the menu or its keyboard behavior.
 
 ### Remux mode
 
@@ -79,8 +73,7 @@ The menu bar changes per mode. Menus can be opened with the mouse, or with `Alt`
 | **File** | Configuration (`F2`) |
 | **Actions** | Scan files (`F5`) · Analyze selected (`F6`) · Analyze all (`F7`) · Skip/Unskip (`F8`) · Process selected (`F9`) · Process all (`F10`) · Stop (`F12`) |
 | **Settings** | Tool paths · Audio · Advanced settings · Encoding profiles |
-| **View** | Pipeline… |
-| **Theme** | Nord · DOS Blue · Matrix · Cyberpunk · Solarized Dark · Solarized Light · Cybergum · Everforest |
+| **Theme** | Default · Dark · Humanistic · Humanistic Dark · Material · Material Dark · Software · Software Dark · Standard · Standard Dark |
 | **Language** | English · Italiano |
 | **Help** | Info |
 
@@ -91,7 +84,6 @@ The menu bar changes per mode. Menus can be opened with the mouse, or with `Alt`
 | **File** | Split configuration (`F2`) |
 | **Actions** | Scan input (`F5`) · Split all (`F10`) · Stop (`F12`) |
 | **Settings** | Tool paths |
-| **View** | Pipeline… |
 | **Theme** / **Language** / **Help** | as above |
 
 ### Metadata mode
@@ -101,13 +93,11 @@ The menu bar changes per mode. Menus can be opened with the mouse, or with `Alt`
 | **File** | Input path… (`F2`) · Clear (`Ctrl+L`) · Load preset… (`F3`) |
 | **Actions** | Manual edit… (`F4`) · Scan input (`F5`) · Analyze (`F6`) · Apply selected (`F9`) · Apply all (`F10`) · Advanced rename (`F11`) · Stop (`F12`) |
 | **Settings** | Tool paths |
-| **View** | Pipeline |
 | **Theme** / **Language** / **Help** | as above |
 
-Two exceptions:
+One exception:
 
 - **Audio, Advanced settings and Encoding profiles only appear in the Settings menu in Remux mode.** They are global settings that affect the whole application, but they are not reachable from Split or Metadata mode; switch to Remux to change them.
-- In Metadata mode, View ▸ Pipeline opens the preset editor rather than the pipeline preview dialog available in Remux and Split. `F3` / File ▸ Load preset… opens the same editor.
 
 <!-- SCREENSHOT: basics-menu-open
      Capture: Remux mode with the Actions menu open, showing all items and their shortcut labels right-aligned.
@@ -227,7 +217,7 @@ The current file is completed, or abandoned at a point where nothing is left par
 
 ## Themes and language
 
-**Theme** offers eight palettes: Nord, DOS Blue, Matrix, Cyberpunk, Solarized Dark, Solarized Light, Cybergum, Everforest. **Language** offers English and Italian, and it changes the CLI's output language too, since both read the same resources. Both settings are saved to `appsettings.json` and restored on the next launch.
+**Theme** offers all ten free Radzen themes: Default, Dark, Humanistic, Humanistic Dark, Material, Material Dark, Software, Software Dark, Standard and Standard Dark. **Language** offers English and Italian, and it changes the CLI's output language too, since both read the same resources. Both settings are saved to `appsettings.json` and restored on the next launch.
 
 ## Help ▸ Info
 

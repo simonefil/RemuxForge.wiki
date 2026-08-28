@@ -98,19 +98,21 @@ Each file is decoded once in PTS order into two 64-bit dHashes, luminance, a sma
 
 When the files expose a usable shared audio track, its energy envelope is extracted as optional corroborating evidence. Missing audio does not invalidate the visual pipeline.
 
-### Phase 2: the global offset profile
+### Phase 2: the global offset scale
 
-Across the complete source timeline, overlapping windows scan for the offset that explains the largest fraction of frames. A locked point searches near the preceding offset; loss of support reopens a wide search. Only points above the minimum explained-frame fraction enter the reliable profile.
+At fixed intervals across the complete source timeline, each source dHash searches the corresponding Language corridor. A temporal anchor is retained only when its best match is below the detection threshold and no second, temporally distinct match is equally plausible. Repeated frames, scrolling credits and other ambiguous pictures therefore do not vote. Each retained PTS difference is quantized on the Language frame grid.
 
-The profile is segmented into straight plateaus rather than fixed constants, so a tiny residual stretch is modelled as drift instead of a staircase of false edits. Significant discontinuities between adjacent plateaus become cut or insert candidates. A second, finer pass recovers short steps that a wide window can turn into a ramp.
+A single global dynamic-programming pass assigns every anchor to one of the observed offset states. Exact and one-frame-adjacent evidence is rewarded, while every state transition is penalized. Consecutive equal states become one regime; one-frame phase jitter is absorbed and unsupported excursions between compatible neighbours do not become edits. A terminal regime is preserved only when at least two anchors support a real final change. Transitions between the resulting regimes become cut or insert candidates.
 
 ### Phase 3: boundaries, duration and judgement
 
-For every candidate, full-rate frame distances refine the transition between the before and after offsets. A nearby black run can select its start or end; exclusive frames can move the boundary to the first point supported only by the new regime. When shared audio is measurable, it can resolve an ambiguous point inside black and can reject a proposed step that has no corresponding audio offset change.
+The provisional scale is first anchored by the constant offset that maximizes agreement over the whole file. For every candidate, full-rate frame distances then refine the transition between the before and after offsets. The search bracket expands when the best change point touches an edge. A nearby black run selects its start; exclusive frames and the nearest supported visual extreme can move a non-black boundary to the first frame owned by the new regime.
 
-The operation duration is not inferred from a detector width. It is the difference between the independently remeasured offsets on the solid plateaus to its left and right. Candidates smaller than their measurement uncertainty are rejected, and each remaining step is verified again on stable windows on both sides.
+Operation duration is not inferred from a detector width. The offsets on the stable regions to both sides are independently centred with coarse and fine dHash scans, and their difference is quantized to an integer number of Language frames. Shared audio is optional corroboration: it can select the point inside an ambiguous black interval and can settle a one-frame duration ambiguity. For a duplicated source cadence only, a reliable audio measurement can veto a visual step whose offset does not move. Closed opposite-operation pairs remain determined by video so audio cannot distort their equal frame counts.
 
-Finally the complete EditMap is anchored by the constant offset that maximizes agreement over the whole file. The map is accepted only if its ordered operations keep at least the calibrated fraction of sampled frames aligned. Coverage is therefore a whole-file validity check, not a timeout or a performance gate.
+Transitions of at most one frame are discarded and the remaining offset scale is stitched back together. The complete EditMap is then re-anchored and measured over the entire file.
+
+The map is accepted only if its ordered operations keep at least the calibrated fraction of sampled frames aligned. Coverage is therefore a whole-file validity check, not a timeout or a performance gate.
 
 ### Backend execution
 

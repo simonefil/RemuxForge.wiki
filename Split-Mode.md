@@ -8,7 +8,7 @@ For worked recipes see [Examples: Split](Examples-Split).
 
 ## Step by step
 
-1. Switch to **Split** with the mode switch.
+1. Select **Split** in the navigation rail.
 2. **Press `F2`** to open the split configuration.
 3. Set **Source**: a single MKV file, or a folder to process a batch.
 4. Set **Output** (optional. Empty means "next to the input file").
@@ -238,10 +238,6 @@ These are emitted by the pipeline, so they appear when `F10` runs, including a D
 | unsupported video codec | not HEVC or AVC |
 | chapters-each requires chapters | the file has no chapters |
 | skipping existing segment | output exists and Force is off |
-
-## View ▸ Pipeline
-
-The pipeline dialog lists the steps the current configuration will run: chapter extraction, which file the PTS come from, frame counting and verification, the segment-building mode, and whether it will take the fast or the slow path. It reads the configuration only, so it is available without scanning.
 
 ## Next
 

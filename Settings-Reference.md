@@ -195,7 +195,7 @@ The `Advanced` section of `appsettings.json` contains considerably more than the
                          "Surround51": 640 } },          // no 7.1 in AC-3
 
   "Ui": {
-    "Theme":    "nord",      // see the theme list below
+    "Theme":    "material-dark", // see the theme list below
     "LastMode": "remux",     // restored on next launch
     "Language": "en"         // en | it
   },
@@ -238,11 +238,11 @@ The real file is plain JSON without comments. Missing keys are filled with defau
 
 | Setting | Values |
 |---|---|
-| `Ui.Theme` | `nord`, `dos-blue`, `matrix`, `cyberpunk`, `solarized-dark`, `solarized-light`, `cybergum`, `everforest` |
+| `Ui.Theme` | `default`, `dark`, `humanistic`, `humanistic-dark`, `material`, `material-dark`, `software`, `software-dark`, `standard`, `standard-dark` |
 | `Ui.Language` | `en`, `it` |
 | `Ui.LastMode` | `remux`, `split`, `metadata`, restored on the next launch |
 
-`dark` is also accepted in the file but is not offered in the Theme menu.
+All accepted themes are available from the Theme menu and use Radzen's bundled offline assets.
 
 The language setting applies to the CLI too, since both read the same resources. `--lang` overrides it for a single CLI run.
 

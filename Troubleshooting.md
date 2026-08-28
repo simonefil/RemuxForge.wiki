@@ -21,7 +21,7 @@ mediainfo --Version
 
 Any that fail are not installed, or not on the `PATH` the RemuxForge process sees. Which is not always the one your shell has, especially when RemuxForge runs as a service. Set the full path explicitly in **Settings ▸ Tool paths**.
 
-For **ffmpeg/ffprobe** on Windows and Linux, the dialog has a `[ Download ]` button that fetches a build and configures both paths. The same download also runs automatically the first time a job needs ffmpeg. On macOS automatic download is disabled: install ffmpeg with `brew install ffmpeg` or set the path manually.
+For **ffmpeg/ffprobe** on Windows and Linux, the dialog has a `[ Download ]` button that fetches FFmpeg 9 stable and configures both paths. The same download also runs automatically the first time a job needs ffmpeg. On macOS automatic download is disabled: install the FFmpeg 9 full build with `brew install ffmpeg-full` or set the path manually.
 
 ### MediaInfo shows `[CLI NOT FOUND]`
 
@@ -53,6 +53,27 @@ It cannot write its data directory. Check ownership and free space on `.remux-fo
 ```bash
 sudo chown -R 1000:1000 /path/to/config
 ```
+
+## Desktop
+
+### The desktop window shows `RemuxForge could not start`
+
+The Tauri shell could not start its local WebUI sidecar, or the sidecar exited unexpectedly. Read the error shown below the message, correct the reported problem, then press **Retry**. Typical causes are a damaged/incomplete application bundle or a non-writable application-data directory.
+
+Desktop data is stored outside the installed application:
+
+- Windows: `%LOCALAPPDATA%\RemuxForge\.remux-forge`
+- macOS: `~/Library/Application Support/RemuxForge/.remux-forge`
+
+Moving or replacing the installed application therefore does not remove settings and presets.
+
+### A second desktop launch appears to do nothing
+
+Only one instance is allowed. A second launch focuses and restores the existing RemuxForge window instead of starting another local server.
+
+### macOS refuses to open a locally built `.app`
+
+Current development and release bundles are not signed or notarized. For a trusted download, use Finder's **Open** context-menu action or choose **Open Anyway** under macOS **Privacy & Security**; do not disable Gatekeeper globally.
 
 ## Docker
 
@@ -266,7 +287,7 @@ The remaining Advanced settings are matching thresholds. Lowering them makes the
 - **Peak normalization** roughly doubles audio work, because the peak must be measured on a full render first.
 - In Split mode, `Snap = off` puts you on the slow path.
 
-Check **View ▸ Pipeline** to see exactly which expensive steps your configuration has enabled.
+Review the active configuration and the selected row's detail panel to see which expensive steps are enabled.
 
 ## Getting more information
 

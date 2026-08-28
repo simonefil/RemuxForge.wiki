@@ -12,14 +12,14 @@ RemuxForge drives three external toolsets. It does not bundle them.
 | [ffmpeg](https://ffmpeg.org/) | `ffmpeg`, `ffprobe` | frame extraction for analysis, audio conversion, video re-encoding | only on macOS |
 | [MediaInfo CLI](https://mediaarea.net/en/MediaInfo) | `mediainfo` | reading track properties and the metadata catalogue | yes |
 
-**ffmpeg and ffprobe are downloaded automatically on Windows x64, Linux x64 and Linux ARM64** when they are not found. This happens in two ways:
+**FFmpeg 9 stable and ffprobe are downloaded automatically on Windows x64, Linux x64 and Linux ARM64** when they are not found. This happens in two ways:
 
 - On demand, using the `[ Download ]` button in **Settings ▸ Tool paths**.
 - Automatically during a job. Remux and Split both request ffmpeg with download permitted, so the first run fetches it if it is missing.
 
 The build is stored inside the data directory and the resolved paths are saved to the configuration. If `24bit -> 16bit` conversion is requested and the managed build lacks `libsoxr`, a build that supports it is fetched instead.
 
-**On macOS automatic download is disabled.** Install ffmpeg manually (`brew install ffmpeg`) or set the path in Settings ▸ Tool paths.
+**On macOS automatic download is disabled.** Install the FFmpeg 9 full build manually (`brew install ffmpeg-full`) or set the path in Settings ▸ Tool paths. The Homebrew formula is keg-only, but RemuxForge detects its standard Intel and Apple Silicon paths.
 
 MKVToolNix and MediaInfo are never downloaded and must always be installed manually. RemuxForge does detect them on `PATH`, derives `mkvextract` from the `mkvmerge` location, and saves what it finds.
 
@@ -62,7 +62,7 @@ sudo dnf install mkvtoolnix ffmpeg mediainfo
 sudo pacman -S mkvtoolnix-cli ffmpeg mediainfo
 
 # macOS (Homebrew)
-brew install mkvtoolnix ffmpeg media-info
+brew install mkvtoolnix ffmpeg-full media-info
 
 # Windows (winget)
 winget install MoritzBunkus.MKVToolNix
@@ -81,12 +81,20 @@ On **Linux the system locale must be UTF-8**, otherwise filenames and track titl
 | macOS | x64, ARM64 |
 | Docker | x64 |
 
-Two archives are published per platform on the [releases page](https://github.com/simonefil/RemuxForge/releases):
+The [releases page](https://github.com/simonefil/RemuxForge/releases) provides:
 
 - **`RemuxForge.Web`**: the browser interface, documented throughout this wiki.
 - **`RemuxForge.Cli`**: the command-line binary, for scripting. See [CLI Reference](CLI-Reference).
+- **RemuxForge Desktop**: an MSI installer on Windows and a `.dmg` containing `RemuxForge.app` on macOS.
 
-They are independent: install one, the other, or both. They share the same configuration directory, so settings and presets created in the WebUI are picked up by the CLI.
+They use the same processing engine and the same Blazor interface. Web and CLI installations beside one another share their configuration directory. Desktop deliberately keeps its settings and runtime data in the operating system's application-data directory, outside the installed application bundle. Uninstalling the desktop package removes the application but preserves this per-user data directory; remove it manually only when you also want to discard settings, presets and diagnostics.
+
+### Run the desktop application
+
+- Windows: run the MSI installer, then start RemuxForge from the Start menu.
+- macOS: open the DMG, copy RemuxForge to Applications, then open it from Finder.
+
+The desktop shell starts a self-contained local WebUI on a random loopback port. It never opens an external browser and does not listen on the LAN. Closing the window requests a cooperative stop of active work before the local server is terminated. Only one desktop instance can run at a time.
 
 ## 3. Run the WebUI
 
@@ -152,11 +160,16 @@ Complete this check before any other configuration. A `[NOT FOUND]` on `mediainf
 
 ## 5. Language and theme
 
-**Language** offers English and Italian; **Theme** offers eight terminal-style palettes (Nord, DOS Blue, Matrix, Cyberpunk, Solarized Dark, Solarized Light, Cybergum, Everforest). Both are saved and restored on the next launch. See [WebUI Basics](WebUI-Basics).
+**Language** offers English and Italian. **Theme** exposes all ten free Radzen themes: Default, Dark, Humanistic, Humanistic Dark, Material, Material Dark, Software, Software Dark, Standard and Standard Dark. Both are saved and restored on the next launch. See [WebUI Basics](WebUI-Basics).
 
 ## The data directory
 
-RemuxForge keeps everything persistent in a folder named `.remux-forge`. By default it is created **next to the executable**; in the Docker examples it is `/data`.
+RemuxForge keeps everything persistent in a folder named `.remux-forge`. For WebUI and CLI archives it is created **next to the executable** by default; in the Docker examples its parent is `/data`.
+
+Desktop uses the native per-user application-data location:
+
+- Windows: `%LOCALAPPDATA%\RemuxForge\.remux-forge`
+- macOS: `~/Library/Application Support/RemuxForge/.remux-forge`
 
 Override the parent location with:
 

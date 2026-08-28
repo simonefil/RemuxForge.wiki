@@ -100,6 +100,20 @@ SYNCHRONIZATION
 
 It is substantially slower than the other methods because it decodes and compares the complete video timelines. Advanced settings independently offer FFmpeg hardware decode and Vulkan visual compute; see [Settings Reference](Settings-Reference#advanced-settings) and [Docker](Docker#gpu-acceleration-for-analysis).
 
+### Changing an EditMap manually
+
+After a scan, and before remuxing, select an episode and use **Change EditMap** in the Deep analysis card. The editor is available whether automatic Deep analysis succeeded or failed; in the latter case it starts from an empty map. It is unavailable before a scan and after an episode has been remuxed.
+
+The two equal preview areas show the complete original Source and Language frames. Each frame is fitted inside its canvas while preserving its sample aspect ratio: the canvas never changes size to follow the video, and the preview is never cropped, geometrically normalized or stretched. Frame numbers are one-based in the UI, while the displayed timestamps are the real presentation timestamps from the files.
+
+The synchronized timeline shows Source time, the projected Language time, cut boundaries and inserted gaps. Use the mouse wheel or trackpad to pan, `Ctrl`/`Cmd` plus wheel or pinch to zoom, or the explicit zoom presets. Selecting an operation moves the playhead to its beginning. Source and Language frame controls can also be moved independently to inspect the two sides of a cut.
+
+Use **Add Cut** or **Add Insert** at the playhead, select an operation in the table, then edit its timestamps, frame numbers or durations in the inspector. Values commit on `Tab`, `Enter` or when the field loses focus and are snapped to real frame PTS. Invalid edits are restored and reported by a warning. The operation type and scope are derived from the timeline; to change a type, delete the operation and create the other one.
+
+**Apply EditMap** is enabled only for a structurally valid map containing at least one operation. Applying rebuilds the audio plan, subtitle timeline, source-fill plan and merge preview, then labels the result as manually modified. **Cancel** leaves the scanned record unchanged and asks for confirmation when edits are pending. A new scan or analysis resets a manual map; it is not persisted across application restarts.
+
+Keyboard navigation uses the arrow keys for frame stepping, `Shift` for larger steps, `Page Up`/`Page Down` for operation navigation, `Home`/`End` for timeline bounds, and `Delete` for the selected operation. `Escape` first cancels an uncommitted field edit; outside a field it closes the editor, after confirming if necessary.
+
 ### Audio format requirement
 
 **Speed correction and Deep analysis both rewrite the imported audio timeline**, so whenever Language audio is imported they require:

@@ -76,7 +76,7 @@ Frame-sync produces one constant offset. After the shared geometry bootstrap it 
 
 ### Phase 1: initial delay
 
-When both files contain a usable audio track in the same language, normalized audio-envelope correlation supplies the initial candidate. Audio is a fast way to locate the search corridor here; it does not replace the later visual verification.
+When both files contain a usable audio track in the same language, normalized audio-envelope correlation supplies the initial candidate. Audio is a fast way to locate the search corridor here; it does not replace the later visual verification. If that candidate fails the video checkpoints — for example because the two muxes assign different container delays to the shared audio track — Frame-sync runs the full visual search and repeats the checkpoints from the visual candidate. The video therefore remains authoritative.
 
 Without a shared track, three dense visual windows centred at roughly 20%, 50% and 80% of the source are compared. Similar dHashes vote for their PTS difference. At least two measurable windows are required, and every measured window must agree on the same offset; disagreement indicates an edit rather than a weaker vote.
 
@@ -153,6 +153,8 @@ The order matters because peak normalization measures a signal that later steps 
 Before any encoding, a plan is built for every audio track. The plan decides whether a track needs a render at all, and the reason appears verbatim in the detail panel's `AUDIO PROCESSING` section: a track already in the target format reports `already compatible with configured audio processing`, one excluded by the scope reports `outside generic audio scope`, and one with nothing to do reports `no render`.
 
 The mandatory cases override the scope: a Deep analysis edit map or an active source fill forces a render regardless of whether a generic conversion was requested.
+
+The plan also records each audio track's initial timestamp relative to the video timeline of the same file. A direct, unprocessed track keeps that timestamp through mkvmerge. When FFmpeg must render the track, RemuxForge materializes a positive origin as leading silence or a negative origin as a trim, because FFmpeg otherwise rebases decoded audio to zero. This per-track origin is composed with stretch, the Deep analysis edit map and the effective Frame-sync/manual delay; it is not substituted for any of them. A head cut consumes the native leading gap first and then continues into decoded samples, so the delay is neither lost nor applied twice.
 
 ### The post-filter
 

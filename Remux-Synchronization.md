@@ -106,13 +106,13 @@ After a scan, and before remuxing, select an episode and use **Change EditMap** 
 
 The two equal preview areas show the complete original Source and Language frames. Each frame is fitted inside its canvas while preserving its sample aspect ratio: the canvas never changes size to follow the video, and the preview is never cropped, geometrically normalized or stretched. Frame numbers are one-based in the UI, while the displayed timestamps are the real presentation timestamps from the files.
 
-The synchronized timeline shows Source time, the projected Language time, cut boundaries and inserted gaps. Use the mouse wheel or trackpad to pan, `Ctrl`/`Cmd` plus wheel or pinch to zoom, or the explicit zoom presets. Selecting an operation moves the playhead to its beginning. Source and Language frame controls can also be moved independently to inspect the two sides of a cut.
+The synchronized timeline shows the Source waveform or spectrogram, the projected Language audio, cut boundaries and inserted gaps. Vertical wheel movement and trackpad pinch zoom around the pointer, horizontal wheel movement pans, and double-click fits the complete timeline. Selecting an operation moves the playhead to its beginning. Source and Language frame controls can also be moved independently to inspect the two sides of a cut. The fullscreen precision button expands the timeline, operation list and inspector for frame-level work.
 
-Use **Add Cut** or **Add Insert** at the playhead, select an operation in the table, then edit its timestamps, frame numbers or durations in the inspector. Values commit on `Tab`, `Enter` or when the field loses focus and are snapped to real frame PTS. Invalid edits are restored and reported by a warning. The operation type and scope are derived from the timeline; to change a type, delete the operation and create the other one.
+Use **Add Cut** or **Add Insert** at the playhead, select an operation in the table, then edit its timestamps, frame numbers or durations in the inspector. A Cut can also be created from a Language timeline selection; an Insert can be moved by dragging its highlighted gap. Values commit on `Tab`, `Enter` or when the field loses focus and are snapped to real frame PTS. Invalid edits are restored and reported by a warning. An Insert can define a positive or negative source-fill gain in dB. The operation type and scope are derived from the timeline; to change a type, delete the operation and create the other one.
 
 **Apply EditMap** is enabled only for a structurally valid map containing at least one operation. Applying rebuilds the audio plan, subtitle timeline, source-fill plan and merge preview, then labels the result as manually modified. **Cancel** leaves the scanned record unchanged and asks for confirmation when edits are pending. A new scan or analysis resets a manual map; it is not persisted across application restarts.
 
-Keyboard navigation uses the arrow keys for frame stepping, `Shift` for larger steps, `Page Up`/`Page Down` for operation navigation, `Home`/`End` for timeline bounds, and `Delete` for the selected operation. `Escape` first cancels an uncommitted field edit; outside a field it closes the editor, after confirming if necessary.
+Keyboard navigation uses the arrow keys for frame stepping, `Shift` for larger steps, `Home`/`End` for timeline bounds, and `Delete` for the selected operation. `Escape` first cancels an uncommitted field edit; outside a field it closes the editor, after confirming if necessary.
 
 ### Audio format requirement
 
@@ -236,10 +236,10 @@ Once enabled, four things become required:
 | Mode | Condition |
 |---|---|
 | **Start** | The positive initial audio delay exceeds the threshold. The first N ms are taken from the Source and prepended to the imported track. Note that **imported subtitles are not concatenated**: they keep their calculated delay. |
-| **End** | `source audio duration − (language track duration + applied delay) > threshold`. If the Source has no reference audio track, the video track duration is used instead. |
-| **Insert silence** | Only offered with **Deep analysis** enabled. When Deep analysis produces an `INSERT_SILENCE` operation larger than the threshold, the corresponding segment is taken from the Source rather than being filled with silence. |
+| **End** | `Source video duration − (rendered Language timeline duration + applied delay) > threshold`. The video timeline is always authoritative; if the selected Source audio ends earlier, the uncovered tail is materialized as silence so the final duration remains exact. |
+| **Insert silence** | When an automatic or manually edited EditMap contains an `INSERT_SILENCE` operation larger than the threshold, the corresponding segment is taken from the Source rather than being filled with silence. |
 
-For `insert-silence`, source fill uses the frame-level boundary finalized by Deep analysis, including a paired black-run boundary when one was accepted.
+For `insert-silence`, source fill uses the frame-level boundary stored in the EditMap, whether it came from Deep analysis or from the visual editor.
 
 Choose the threshold to match what you care about: a 40 ms gap is inaudible and not worth splicing; a 3-second one is. Something in the 100–500 ms range is a reasonable default.
 

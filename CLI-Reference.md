@@ -132,7 +132,7 @@ Accepted aliases: `--analysis-crop-source`, `--analysis-crop-lang`, `--analysis-
 | | `--audio-source-fill-language` | codes | Source audio language to take fill segments from |
 | | `--audio-source-fill-modes` | list | `start`, `end`, `insert-silence`, comma-separated |
 
-`--audio-scope` requires `--audio-format`. Audio source fill requires `--audio-format`, a scope of `lang` or `all`, a positive threshold, a language and at least one mode. `insert-silence` also needs `-da`.
+`--audio-scope` requires `--audio-format`. Audio source fill requires `--audio-format`, a scope of `lang` or `all`, a positive threshold, a language and at least one mode. `insert-silence` acts whenever the current EditMap contains Insert operations, produced by Deep analysis or applied manually in the Web editor.
 
 ### Video encoding
 
@@ -238,7 +238,6 @@ Validation runs before any work starts and reports every problem at once.
 | Remux: `--audio-24-to-16` requires FLAC or LPCM |
 | Remux: `--audio-peak-normalize` requires `--audio-format`, and the target must be ≤ 0 dB |
 | Remux: audio source fill requires a format, a scope of `lang`/`all`, a positive threshold, a language and ≥ 1 mode |
-| Remux: source-fill `insert-silence` requires `--deep-analysis` |
 | Remux: language codes must be valid ISO 639-2. A suggestion is offered for near misses |
 | Remux: codec names must be known |
 | Remux: `--match-pattern` must be a valid regex |

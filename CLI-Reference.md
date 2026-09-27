@@ -132,8 +132,9 @@ Accepted aliases: `--analysis-crop-source`, `--analysis-crop-lang`, `--analysis-
 | | `--audio-source-fill-threshold-ms` | ms | Minimum gap before source fill applies |
 | | `--audio-source-fill-language` | codes | Source audio language to take fill segments from |
 | | `--audio-source-fill-modes` | list | `start`, `end`, `insert-silence`, comma-separated |
+| | `--audio-source-fill-gain-db` | dB | Gain applied to the Source audio used as fill, from -12 to +12, decimals allowed. Default `0` |
 
-`--audio-scope` requires `--audio-format`. Audio source fill requires `--audio-format`, a scope of `lang` or `all`, a positive threshold, a language and at least one mode. `insert-silence` acts whenever the current EditMap contains Insert operations, produced by Deep analysis or applied manually in the Web editor.
+`--audio-scope` requires `--audio-format`. Audio source fill requires `--audio-format`, a scope of `lang` or `all`, a positive threshold, a language and at least one mode. `insert-silence` acts whenever the current EditMap contains Insert operations, produced by Deep analysis or applied manually in the Web editor. `--audio-source-fill-gain-db` is written into the filled Insert operations when the EditMap is created, and also applies to the start and end fill derived from the delay.
 
 ### Video encoding
 
@@ -241,6 +242,7 @@ Validation runs before any work starts and reports every problem at once.
 | Remux: `--audio-gain-db` requires `--audio-format` and must be between -12 and +12 dB |
 | Remux: `--audio-peak-normalize` and `--audio-gain-db` are mutually exclusive |
 | Remux: audio source fill requires a format, a scope of `lang`/`all`, a positive threshold, a language and ≥ 1 mode |
+| Remux: `--audio-source-fill-gain-db` must be between -12 and +12 dB |
 | Remux: language codes must be valid ISO 639-2. A suggestion is offered for near misses |
 | Remux: codec names must be known |
 | Remux: `--match-pattern` must be a valid regex |

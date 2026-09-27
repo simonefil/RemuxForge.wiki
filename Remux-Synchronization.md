@@ -108,7 +108,7 @@ The two equal preview areas show the complete original Source and Language frame
 
 The synchronized timeline shows the Source waveform or spectrogram, the projected Language audio, cut boundaries and inserted gaps. Vertical wheel movement and trackpad pinch zoom around the pointer, horizontal wheel movement pans, and double-click fits the complete timeline. Selecting an operation moves the playhead to its beginning. Source and Language frame controls can also be moved independently to inspect the two sides of a cut. The fullscreen precision button expands the timeline, operation list and inspector for frame-level work.
 
-Use **Add Cut** or **Add Insert** at the playhead, select an operation in the table, then edit its timestamps, frame numbers or durations in the inspector. A Cut can also be created from a Language timeline selection; an Insert can be moved by dragging its highlighted gap. Values commit on `Tab`, `Enter` or when the field loses focus and are snapped to real frame PTS. Invalid edits are restored and reported by a warning. An Insert can define a positive or negative source-fill gain in dB. The operation type and scope are derived from the timeline; to change a type, delete the operation and create the other one.
+Use **Add Cut** or **Add Insert** at the playhead, select an operation in the table, then edit its timestamps, frame numbers or durations in the inspector. A Cut can also be created from a Language timeline selection; an Insert can be moved by dragging its highlighted gap. Values commit on `Tab`, `Enter` or when the field loses focus and are snapped to real frame PTS. Invalid edits are restored and reported by a warning. An Insert can define a positive or negative source-fill gain in dB. When an Insert is created or lengthened in the editor and starts being filled, it takes the configured source-fill gain, unless it already has a non-zero gain. The operation type and scope are derived from the timeline; to change a type, delete the operation and create the other one.
 
 **Apply EditMap** is enabled only for a structurally valid map containing at least one operation. Applying rebuilds the audio plan, subtitle timeline, source-fill plan and merge preview, then labels the result as manually modified. **Cancel** leaves the scanned record unchanged and asks for confirmation when edits are pending. A new scan or analysis resets a manual map; it is not persisted across application restarts.
 
@@ -220,7 +220,7 @@ A different problem from sync: the imported audio track is *shorter* than it nee
 
 **Audio source fill** takes the missing region from an audio track **already present in the Source file** and concatenates it onto the imported track instead. The result: the imported dub for the body of the episode, and the source language for the parts the dub does not cover, rather than silence.
 
-The toggle appears in the Audio post-processing section, but **only after you choose an Audio format**: filling means rebuilding the track, which means encoding.
+The toggle appears at the end of the Audio post-processing section, but **only after you choose an Audio format**: filling means rebuilding the track, which means encoding.
 
 Once enabled, four things become required:
 
@@ -230,6 +230,8 @@ Once enabled, four things become required:
 | **Source language** | Which source audio track to take the fill segments from. |
 | **Mode** | At least one of Start / End / Insert silence. |
 | **Audio scope** | Must be `Lang` or `All`, not `Disabled`. |
+
+The optional **Gain** field, in dB from -12 to +12 and `0` by default, sets the level of the Source audio used as fill. It is written into every Insert operation that will be filled when the EditMap is created, so the editor shows it as that operation's gain and it can still be changed per operation. It also applies to the start and end fill derived from the delay, which is not an operation. Changing it later does not rewrite maps that have already been analyzed.
 
 ### The three modes
 

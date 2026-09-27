@@ -143,7 +143,7 @@ File and container fields are readable from every scope, which is what makes `Se
 | `[video_codec_id]` | Video codec ID | String | **blocked** | no | Dangerous |
 | `[video_type]` | Video type | String | read-only | - | - |
 | `[video_stream_order]` | Video stream order | Integer | read-only | - | - |
-| `[video_index]` | Video index | Integer | read-only | - | - |
+| `[video_index]` | Video index | Integer | yes | no | Normal |
 | `[video_selector]` | Video selector | String | read-only | - | - |
 | `[video_id]` | Video ID | Integer | read-only | - | - |
 | `[video_unique_id]` | Read video UID | String | read-only | - | - |
@@ -216,7 +216,7 @@ File and container fields are readable from every scope, which is what makes `Se
 | `[audio_codec_id]` | Audio codec ID | String | **blocked** | no | Dangerous |
 | `[audio_type]` | Audio type | String | read-only | - | - |
 | `[audio_stream_order]` | Audio stream order | Integer | read-only | - | - |
-| `[audio_index]` | Audio index | Integer | read-only | - | - |
+| `[audio_index]` | Audio index | Integer | yes | no | Normal |
 | `[audio_selector]` | Audio selector | String | read-only | - | - |
 | `[audio_id]` | Audio ID | Integer | read-only | - | - |
 | `[audio_unique_id]` | Read audio UID | String | read-only | - | - |
@@ -265,7 +265,7 @@ File and container fields are readable from every scope, which is what makes `Se
 | `[subtitle_codec_id]` | Subtitle codec ID | String | **blocked** | no | Dangerous |
 | `[subtitle_type]` | Subtitle type | String | read-only | - | - |
 | `[subtitle_stream_order]` | Subtitle stream order | Integer | read-only | - | - |
-| `[subtitle_index]` | Subtitle index | Integer | read-only | - | - |
+| `[subtitle_index]` | Subtitle index | Integer | yes | no | Normal |
 | `[subtitle_selector]` | Subtitle selector | String | read-only | - | - |
 | `[subtitle_id]` | Subtitle ID | Integer | read-only | - | - |
 | `[subtitle_unique_id]` | Read subtitle UID | String | read-only | - | - |
@@ -490,7 +490,7 @@ Decided per file after analysis, and shown in the **Execution** column.
 | `NoOp` | - | no changes for this file |
 | `PropEdit` | `mkvpropedit` | header-only changes, overwriting in place |
 | `CopyPropEdit` | copy + `mkvpropedit` | header-only changes, writing to an output folder |
-| `MkvMerge` | `mkvmerge` | any change requiring a remux. Track removal, or a field that cannot be expressed as a header edit |
+| `MkvMerge` | `mkvmerge` | any change requiring a remux. Track removal, a track position change, or a field that cannot be expressed as a header edit |
 
 `PropEdit` is seconds per file regardless of size. `MkvMerge` rewrites the whole file.
 

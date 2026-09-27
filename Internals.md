@@ -270,10 +270,18 @@ Removed tracks are collected separately, so later rules do not operate on a trac
 After all rules have run, the execution mode is derived from the accumulated change list:
 
 - If there are no changes: `NoOp`.
-- If **any** change is marked as requiring a remux: `MkvMerge`. Track removal always is, and so are individual fields flagged in the field registry as not expressible through header edits.
+- If **any** change is marked as requiring a remux: `MkvMerge`. Track removal and track position changes always are, and so are individual fields flagged in the field registry as not expressible through header edits.
 - Otherwise: `CopyPropEdit` when the output policy writes to a separate folder, `PropEdit` when it overwrites in place.
 
 A single remux-requiring change therefore promotes the whole file, which is why one `Remove track` rule changes the cost of a batch so sharply.
+
+### Track positions
+
+A position request is stored per track, keyed by the track's original selector, and the order of that type is rebuilt after every request: requested positions first, a position beyond the track count at the end, every other track in its original order in the slots left. Rebuilding from the original order, rather than shifting the current one, is what makes the result independent of the order in which rules place tracks. Two requests for the same slot are an error rather than a tie-break, because either choice would silently depend on rule order. The final order is passed to `mkvmerge --track-order`.
+
+### Chapter edits
+
+Chapters are read with `mkvextract chapters` as XML, and a manual edit is applied to that XML instead of being rebuilt from the edited list. Each chapter is matched by its `ChapterUID`: only the start time and the first display name of a changed chapter are rewritten, deleted atoms are removed with their children, and new atoms are appended to their edition. Everything the editor does not show survives this way: other displays, flags, end times, edition flags and the nanosecond precision of untouched starts. The result is written with `mkvpropedit --chapters`, or `--chapters ""` when no chapter is left.
 
 ### Why the analysis goes stale
 

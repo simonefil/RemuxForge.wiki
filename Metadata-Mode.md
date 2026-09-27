@@ -33,7 +33,7 @@ How a change is written determines how long the job takes. RemuxForge decides th
 | `MkvMerge` | `mkvmerge` | **the whole file is remuxed.** Minutes per file, and it needs free space for the new copy. |
 | `NoOp` | - | nothing to do for this file |
 
-Any change that only touches headers and tags is `PropEdit`. Anything that changes the file's *structure* forces `MkvMerge`: removing a track, or setting a field that cannot be expressed as a header edit. Choosing an output folder rather than overwriting turns `PropEdit` into `CopyPropEdit`.
+Any change that only touches headers and tags is `PropEdit`. Anything that changes the file's *structure* forces `MkvMerge`: removing a track, moving a track, or setting a field that cannot be expressed as a header edit. Choosing an output folder rather than overwriting turns `PropEdit` into `CopyPropEdit`.
 
 A single `Remove track` rule in an otherwise header-only preset turns a 30-second job on 200 files into an hours-long one. The **Execution** column reports this after analysis, before anything is written. If it reads `MkvMerge` unexpectedly, look for a track-removal rule or an advanced field in the preset. How the mode is derived is in [Internals](Internals#execution-mode).
 
@@ -123,11 +123,33 @@ It is restricted:
 | Restriction | Reason |
 |---|---|
 | Cannot remove tracks | that would require a remux |
-| Cannot use operations that require remux | manual edit is a fast in-place path only |
+| Only moving a track may require a remux | every other edit is a fast in-place header edit |
 | Only UI-managed tags | free-form tag XML is not accepted |
 | Some fields cannot be cleared | the field is not clearable; you get `Field X cannot be cleared` |
 
-Rejections are explicit: `Manual edit cannot remove tracks or require remux`, `UI-managed tags do not include: X`. Applied changes are recorded under the rule description `Manual edit` so they show up in the same place as preset changes.
+Rejections are explicit: `Manual edit cannot remove tracks, and only moving a track may require a remux`, `UI-managed tags do not include: X`. Applied changes are recorded under the rule description `Manual edit` so they show up in the same place as preset changes.
+
+### Track order
+
+When a file has two or more tracks of the same type, a **Track order** block lists them per type with their position. The up and down arrows move a track within its type; moved tracks are shown in bold. Moving any track remuxes the file with `mkvmerge` when you press **Apply**, so it takes as long as a full remux rather than seconds.
+
+### Chapters
+
+The **Chapters** block lists every chapter of the file, grouped by edition, with nested chapters indented under their parent. Each row has the chapter start and its name:
+
+| Action | How |
+|---|---|
+| Rename | edit the name. Only the first name of the chapter changes; names in other languages are kept |
+| Move | edit the start. Accepted forms are `hh:mm:ss`, `mm:ss` and `ss`, each with up to nine decimals |
+| Add | the `+` button, next to the edition when the file has more than one. The new chapter takes the language of the edition's other chapters |
+| Delete | the bin on the row. Deleting a chapter also deletes the chapters nested under it |
+| Delete all | **Delete every chapter** removes the whole chapter block from the file |
+
+A file with no chapters shows the add button alone: chapters can be written from scratch. An invalid start is outlined in red and **Apply** refuses to run until it is fixed.
+
+Only what you edit is rewritten. Editions, nesting, names in other languages, flags such as hidden or enabled, end times and nanosecond start times of the untouched chapters are preserved. Chapters are kept sorted by start, except in ordered editions, where the order is part of the edition and stays as it is. An edition left without chapters is removed.
+
+Chapters are edited only here, one file at a time; presets do not touch them. Chapter edits alone are applied in place with `mkvpropedit`.
 
 ![Manual edit](images/metadata-manual-edit.png)
 

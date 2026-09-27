@@ -188,6 +188,25 @@ Matroska's `default` flag is supposed to be unique. Setting it on one track with
 
 "Exactly one default audio per language" is `Set exclusive flag` on the default flag with group `Same language`. Trying to use it on a non-boolean field is a validation error.
 
+### Track position
+
+`video_index`, `audio_index` and `subtitle_index` are the track's position within its own type, counting from 1. **Set field** on one of them moves the track. Tracks only move among tracks of the same type: video, audio and subtitles never mix.
+
+"Italian audio first" is an `Audio` rule with `IF audio_language Equals ita` and `THEN Set field audio_index = 1`.
+
+| Situation | Result |
+|---|---|
+| Some tracks get a position, others do not | the placed tracks take their positions; the others fill the remaining slots in their original order |
+| The position is larger than the number of tracks of that type | the track goes last |
+| Two tracks ask for the same position | the file fails analysis with `Tracks X and Y both ask for position N` |
+| The track is already in that position | no change |
+
+Two tracks asking for the same slot means the rule is imprecise: `IF audio_language Equals ita` matches both Italian tracks of a file that has two. Narrow the conditions, for example by format or by channel count, so that each position picks a single track.
+
+Moving a track **requires a remux**, so the file's execution becomes `MkvMerge`. Track selectors (`a1`, `a2`, ...) keep naming the tracks in the order they had on disk, so they stay valid after a move.
+
+Chapters are not a preset operation. They are edited one file at a time from [Manual edit](Metadata-Mode#manual-edit-f4).
+
 ### Tags
 
 **Tag target** decides where a tag lands:
@@ -309,6 +328,7 @@ Save-time validation is strict and its messages name the exact rule and operatio
 | `range requires both minimum and maximum values` | `Between` with one bound |
 | `invalid regex: X` | the pattern does not compile |
 | `Unsupported metadata preset schema version: X` | the JSON is from a newer version |
+| `chapters are edited only from the manual editor` | a hand-written JSON contains an `EditChapters` operation |
 
 Validation runs before the preset is written, so a rejected preset has never been applied to a file.
 
@@ -359,6 +379,8 @@ The editor is the supported way to author presets. The JSON is readable, diffabl
 ```
 
 The full schema is in [Metadata Reference](Metadata-Reference#preset-json-schema).
+
+Presets saved by earlier versions may contain the `RenameChapters`, `ClearChapters` or `SetTrackOrder` operations, which no longer exist. They are removed when the preset is loaded, and a warning names each rule that lost one: in the preset dialog, in the WebUI log when analysis starts, and on the CLI output. The rest of the preset loads unchanged. Save it from the editor to make the removal permanent. Track order is now expressed with [track positions](#track-position); chapters are edited from [Manual edit](Metadata-Mode#manual-edit-f4).
 
 ## Next
 

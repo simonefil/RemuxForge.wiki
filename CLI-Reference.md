@@ -128,6 +128,7 @@ Accepted aliases: `--analysis-crop-source`, `--analysis-crop-lang`, `--analysis-
 | | `--audio-24-to-16` | | 24-bit → 16-bit. FLAC/LPCM only |
 | | `--audio-peak-normalize` | | Global multichannel peak normalization |
 | | `--audio-peak-target-db` | dB | Normalization target. Must be ≤ 0 |
+| | `--audio-gain-db` | dB | Fixed gain applied to every processed track, from -12 to +12, decimals allowed. Cannot be combined with `--audio-peak-normalize` |
 | | `--audio-source-fill-threshold-ms` | ms | Minimum gap before source fill applies |
 | | `--audio-source-fill-language` | codes | Source audio language to take fill segments from |
 | | `--audio-source-fill-modes` | list | `start`, `end`, `insert-silence`, comma-separated |
@@ -237,6 +238,8 @@ Validation runs before any work starts and reports every problem at once.
 | Remux: with speed correction or deep analysis the minimum `--audio-scope` is `lang` |
 | Remux: `--audio-24-to-16` requires FLAC or LPCM |
 | Remux: `--audio-peak-normalize` requires `--audio-format`, and the target must be ≤ 0 dB |
+| Remux: `--audio-gain-db` requires `--audio-format` and must be between -12 and +12 dB |
+| Remux: `--audio-peak-normalize` and `--audio-gain-db` are mutually exclusive |
 | Remux: audio source fill requires a format, a scope of `lang`/`all`, a positive threshold, a language and ≥ 1 mode |
 | Remux: language codes must be valid ISO 639-2. A suggestion is offered for near misses |
 | Remux: codec names must be known |

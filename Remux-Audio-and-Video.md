@@ -69,15 +69,27 @@ It uses the soxr resampler at precision 28 with **shibata noise-shaping dither**
 
 If your ffmpeg build lacks soxr or cannot apply shibata dither at the required rate, the operation fails with an explicit message rather than silently degrading. The bundled Docker ffmpeg supports both.
 
+## Gain
+
+Once an Audio format is set and scope is not `Disabled`, the **Gain** selector appears with three choices: none, **Peak normalization** or **Fixed gain**. Only one can be active, so the two never stack. The choice applies to every track processed in the batch.
+
 ## Peak normalization
 
-Global multichannel peak normalization to a target in dB. Appears once an Audio format is set and scope is not `Disabled`. The target **must be ≤ 0 dB**; anything above that is a validation error.
+Global multichannel peak normalization to a target in dB. The target **must be ≤ 0 dB**; anything above that is a validation error.
 
 This is *peak* normalization, not loudness normalization: it measures the true peak and applies one gain factor so the loudest sample lands on your target. It does not touch dynamics and it does not implement EBU R128 / LUFS targets.
 
 Measuring the true peak requires rendering the track once to a temporary file before encoding it, so normalization roughly doubles the audio work. With source fill enabled, both the source and the language track are measured and normalized *before* they are concatenated, so the join does not have a level step across it. The full order of operations is in [Internals](Internals#audio-processing-the-order-of-operations).
 
 If the peak cannot be measured, the track fails with `Peak normalization failed: peak not detected for track N`.
+
+## Fixed gain
+
+Applies the same gain, in dB, to every processed track. The range is **-12 to +12 dB**, decimals allowed; anything outside it is a validation error.
+
+Unlike peak normalization, nothing is measured: the gain is part of the single render pass, so it costs no extra work. The result depends on the level of each input, so tracks at different levels stay different.
+
+A positive gain can push samples above 0 dBFS. There is no limiter: with FLAC and LPCM those samples are clipped. From the CLI the option is `--audio-gain-db`.
 
 ## Settings ▸ Audio
 

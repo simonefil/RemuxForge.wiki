@@ -162,6 +162,7 @@ Every render starts from a common filter chain:
 
 - `aformat=sample_fmts=flt` normalises the internal working format to float.
 - For AC-3, sample rate and channel layout are pinned to values the encoder accepts, resolved from the track's channel count.
+- When **Fixed gain** is selected, `volume=<gain>dB` applies it, before any dither.
 - When **24bit to 16bit** is on, `aresample=resampler=soxr:precision=28:dither_method=shibata:osf=s16` performs the reduction.
 
 ### Where the downsample happens, and why

@@ -89,7 +89,7 @@ See [Episode matching](#episode-matching) below.
 Three more sections in the same dialog, documented separately because they are deep topics:
 
 - **Synchronization**: Speed, Stretch, Frame-sync, Deep analysis, Crop, Sub canvas, Audio/Sub delay → [Remux Synchronization](Remux-Synchronization)
-- **Audio post-processing**: Audio format, Audio scope, Audio source fill, 24→16 bit, Normalization → [Remux Audio and Video](Remux-Audio-and-Video)
+- **Audio post-processing**: Audio format, Audio scope, Audio source fill, 24→16 bit, Gain (peak normalization or fixed gain) → [Remux Audio and Video](Remux-Audio-and-Video)
 - **Video post-processing**: Video encoding profile → [Remux Audio and Video](Remux-Audio-and-Video)
 
 With all three left alone, RemuxForge performs a straight remux: no analysis, no conversion, no re-encoding. This is the fast path, and it is what runs when the two releases already line up.

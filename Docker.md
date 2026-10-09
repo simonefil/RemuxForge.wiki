@@ -1,22 +1,8 @@
 # Docker
 
-The image ships with every external tool already installed, MKVToolNix, MediaInfo and an FFmpeg 9 stable GPL build, and sets `LANG=C.UTF-8`. This is the least fiddly way to run RemuxForge on a server or NAS.
+The image `draknodd/remuxforge` runs the RemuxForge WebUI with every helper tool already installed: MKVToolNix, MediaInfo and an FFmpeg 9 GPL build. It also sets a UTF-8 locale and contains the Vulkan loader with the Mesa drivers. It is built for x64 hosts.
 
-Only the WebUI is containerised. `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data` are baked into the image as defaults.
-
-## Basic run
-
-```bash
-docker run -d \
-  --name remuxforge \
-  -p 5000:5000 \
-  -e REMUXFORGE_DATA_DIR=/data \
-  -v /path/to/config:/data:rw \
-  -v /path/to/media:/media:rw \
-  draknodd/remuxforge:latest
-```
-
-Open <http://localhost:5000>.
+The image starts the WebUI on port `5000` and keeps its data in `/data`. For a first quick start, the single command in [Deploy](Deploy#6-docker) is enough. This page covers Compose, file ownership and graphics-card acceleration.
 
 ## Docker Compose
 
@@ -37,109 +23,88 @@ services:
       - /path/to/media:/media:rw
 ```
 
-## Path mapping
+Start it with `docker compose up -d` and open `http://<host>:5000`.
 
-The file browser in the WebUI, and every path you type into a configuration field, is resolved **inside the container**. Host paths do not exist there.
+To publish the WebUI on another host port, change only the left side of the mapping, for example `"8080:5000"`.
 
-With the mount above, `-v /mnt/tank/media:/media`:
+## Paths inside the container
 
-| On your host | Type this in RemuxForge |
+Every path you choose in RemuxForge lives **inside the container**. With the mount `/mnt/tank/media:/media`:
+
+| On the host | In RemuxForge |
 |---|---|
-| `/mnt/tank/media/Series.ENG` | `/media/Series.ENG` |
-| `/mnt/tank/media/Series.ITA` | `/media/Series.ITA` |
+| `/mnt/tank/media/Show.ENG` | `/media/Show.ENG` |
+| `/mnt/tank/media/Show.ITA` | `/media/Show.ITA` |
 | `/mnt/tank/media/out` | `/media/out` |
 
-If a scan reports zero files on a path that exists on the host, this is the usual cause. Use the `[ .. ]` browse button rather than typing paths: it lists only what the container can see, so the error is visible immediately.
+The **Browse** button in every path field lists exactly what the container sees, so it is the quickest way to pick the right folder.
 
-Source and destination in Remux mode, and input and output in Metadata mode, must both be reachable inside the container. A single `-v /mnt/tank:/media` covers both with one mount and allows files to be moved between them.
+Mount the folders you read from and the folders you write to. One parent mount, such as `/mnt/tank:/media`, covers source, destination and output folders together and lets RemuxForge move files between them quickly.
 
 ## File ownership and permissions
 
-RemuxForge writes output files, and by default the container runs as root, so outputs end up owned by `root` on the host.
-
-Set `user:` to your own UID/GID so new files are owned by you:
+The `user:` line runs RemuxForge with your own user and group ID, so the files it creates belong to you. Find your IDs with:
 
 ```bash
-id -u   # e.g. 1000
-id -g   # e.g. 1000
+id -u
+id -g
 ```
 
-```yaml
-user: "1000:1000"
-```
-
-That user must have read/write access to every mounted path. Including `/data`, which is written on first launch. If the container exits immediately or the log complains it cannot save settings, `/data` ownership is the first thing to check:
+That user needs read and write access to every mounted folder, `/data` included, because RemuxForge saves its settings there on first start:
 
 ```bash
 sudo chown -R 1000:1000 /path/to/config
 ```
 
-Remux mode's **Overwrite source** and Metadata mode's **Overwrite** need *write* access to the media mount, not just read. Mount it `:rw` if you intend to use them; mount it `:ro` if you want a hard guarantee that originals cannot be touched.
+**Overwrite source** in Remux and **Overwrite** in Metadata write into the media folder, so mount it with `:rw` to use them. A `:ro` mount keeps the originals read-only, and RemuxForge then writes its results into a separate writable folder.
 
 ## Environment variables
 
-| Variable | Description | Default in the image |
-|---|---|---|
-| `REMUXFORGE_PORT` | WebUI HTTP port inside the container | `5000` |
-| `REMUXFORGE_DATA_DIR` | Parent directory for `.remux-forge` | `/data` |
-| `REMUXFORGE_LOG_FILE` | Write a log file to this path | disabled |
+The image sets `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data`, and leaves `REMUXFORGE_LOG_FILE` unset. Every variable is described in [CLI](CLI#environment-variables).
 
-To publish on a different host port, remap rather than changing the internal port: `-p 8080:5000`.
-
-Point `REMUXFORGE_LOG_FILE` inside a mounted volume (for example `/data/remuxforge.log`) if you want the log to survive container restarts.
+Point `REMUXFORGE_LOG_FILE` into a mounted folder, for example `/data/remuxforge.log`, to keep the log across restarts.
 
 ## GPU acceleration for analysis
 
-GPU acceleration has two independent mechanisms:
+Two independent settings in **Settings ▸ Advanced settings ▸ Analysis** use the graphics card:
 
-| Control | Work moved to the GPU |
+| Setting | What runs on the GPU |
 |---|---|
-| **Hardware Acceleration** | FFmpeg video decoding during analysis |
-| **Analysis ▸ Vision backend = Vulkan** | geometry SIFT/RANSAC, Deep-analysis dHash computation and Speed-correction visual matching |
+| **Hardware acceleration** with a **Hardware backend** | FFmpeg video decoding while analyzing |
+| **Vision backend** set to Vulkan | Picture matching for Automatic sync, Edit alignment and speed correction |
 
-Encoding profiles always use the software encoders (`libx264`, `libx265`, `libsvtav1`). GPU settings have no effect on a plain remux.
+Both start disabled. Each one tests the graphics card when you turn it on and stays enabled only when the test succeeds. Video encoding profiles use the software encoders.
 
-The image contains the Vulkan loader and Mesa ICDs. The host must still expose a compatible GPU and its driver to the Linux container. Visual compute uses the CPU by default and Vulkan is enabled only after the settings dialog successfully probes the device.
+The host has to hand the GPU to the container:
 
-**NVIDIA**: install the NVIDIA Container Toolkit on the host, then:
+**NVIDIA**, with the NVIDIA Container Toolkit installed on the host:
 
-```bash
-docker run -d \
-  --name remuxforge \
-  --gpus all \
-  -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics \
-  -p 5000:5000 \
-  -e REMUXFORGE_DATA_DIR=/data \
-  -v /path/to/config:/data:rw \
-  -v /path/to/media:/media:rw \
-  draknodd/remuxforge:latest
+```yaml
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics
 ```
 
-`graphics` is required for Vulkan; `video` is required for ffmpeg hardware decode.
+or, with `docker run`, `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics`. The `graphics` capability enables Vulkan, `video` enables hardware decoding.
 
-**Intel / AMD (VAAPI and Mesa Vulkan)**: pass the render device through:
+**Intel and AMD**: pass the render device:
 
-```bash
-docker run -d \
-  --name remuxforge \
-  --device /dev/dri:/dev/dri \
-  -p 5000:5000 \
-  -e REMUXFORGE_DATA_DIR=/data \
-  -v /path/to/config:/data:rw \
-  -v /path/to/media:/media:rw \
-  draknodd/remuxforge:latest
+```yaml
+    devices:
+      - /dev/dri:/dev/dri
 ```
 
-After the container starts, configure the mechanisms independently:
+or `--device /dev/dri:/dev/dri` with `docker run`.
 
-- enable **Settings ▸ Advanced settings ▸ Analysis ▸ Hardware Acceleration** and select a probed FFmpeg method for GPU decode;
-- select **Settings ▸ Advanced settings ▸ Analysis ▸ Vision backend ▸ Vulkan** for GPU visual compute.
+Then open **Settings ▸ Advanced settings** and enable the options you want. GPU passthrough applies to Docker Engine on a Linux host. On a Mac, the native WebUI or Desktop app uses the Mac's own graphics support; see [Settings](Settings#advanced-settings).
 
-Passing the device through is not enough on its own. Selecting Vulkan performs an immediate runtime/device probe and keeps CPU selected if the probe fails.
-
-GPU passthrough described here targets Docker Engine on a Linux host. Docker Desktop on macOS does not expose the host Metal GPU as a Vulkan device to this Linux container; use the native macOS build with MoltenVK for Vulkan visual compute.
-
-## Verifying the image
+## Checking the image
 
 ```bash
 docker exec remuxforge mkvmerge --version
@@ -147,7 +112,7 @@ docker exec remuxforge ffmpeg -version
 docker exec remuxforge mediainfo --version
 ```
 
-All three should answer. Then confirm in the app under **Settings ▸ Tool paths** that everything reads `[OK]`.
+Then open **Settings ▸ Tool paths** in RemuxForge: every tool shows `[OK]`.
 
 ## Updating
 
@@ -156,9 +121,10 @@ docker compose pull
 docker compose up -d
 ```
 
-Your settings and presets live in the `/data` volume and survive the replacement.
+Settings and presets live in the `/data` volume and carry over to the new container.
 
 ## Next
 
-- [WebUI Basics](WebUI-Basics): the interface, menus and keyboard shortcuts
-- [Troubleshooting](Troubleshooting): scan finds nothing, permission denied on output
+- [Quick start](Quick-Start)
+- [Settings](Settings): tool paths, advanced settings and the data folder
+- [Troubleshooting](Troubleshooting#docker)

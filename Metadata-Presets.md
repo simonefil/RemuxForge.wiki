@@ -1,389 +1,408 @@
-# Metadata Presets
+# Metadata presets
 
-A preset is an ordered list of **IF/THEN rules**. Each rule says "for every container / video track / audio track / subtitle track that satisfies these conditions, do these things". Analysis runs the whole list against every file and shows the result; nothing is written until you apply.
+A metadata preset is an ordered list of IF/THEN rules. Each rule targets the container or one track type, tests conditions on the current state of the file, and runs operations when they hold. The preset editor builds rules from lists, shows a live preview on a real file, and saves the preset as a JSON file.
 
-This page is about writing rules. Running them is [Metadata Mode](Metadata-Mode). The complete field, token, operator and function catalogue is [Metadata Reference](Metadata-Reference). Ready-made recipes are in [Examples: Metadata](Examples-Metadata).
+Open the editor with **Load preset...** (`F3`, toolbar **Preset**) in the [Metadata workspace](Metadata-Workspace). To have a preset written from a plain-language description, use [Create preset with AI](Metadata-AI-Preset).
+
+![Preset editor](images/metadata-preset-editor.png)
 
 ## Where presets live
 
-Presets are JSON files in:
+Presets are `.json` files in the `presets/metadata` folder of the RemuxForge configuration folder. Every file there appears in the **Preset:** list of both the editor and the workspace toolbar. **Import** and **Export** move presets between installations.
+
+The editor opens on the active preset. The **Preset:** list in the workspace toolbar chooses the preset that **Analyze** uses.
+
+## Top bar
+
+| Control | What it does |
+|---|---|
+| **Preset:** | Opens a saved preset. Clearing the selection starts a new one. |
+| Name | For a new preset, the file name it is saved under (placeholder `preset-file-name`). A saved preset shows its name and a **New** button. |
+| **Save** | Validates and saves the preset as `<name>.json`. A new preset needs a name. |
+| **Delete** | Deletes the saved preset. |
+| **Import** | Loads a `.json` preset from disk as a new, unsaved preset. Give it a name and **Save** to keep it. |
+| **Export** | Downloads the preset as JSON, or opens a save dialog in the desktop app. |
+| **Preview on** | Scanned file used for the live preview. The first scanned file is chosen by default. |
+
+## Rules list
+
+The left pane, **Rules**, lists the rules in execution order. Each entry shows its number, scope and description. The buttons on each entry move it up or down, duplicate it (the copy gets the suffix ` copy`) or delete it. **Add rule** appends a rule called **New rule**.
+
+### Rule order
+
+Rules run from top to bottom, and each rule sees the file as the previous rules left it. Inside a rule, all conditions are evaluated first, then the operations run.
 
 ```text
-<data dir>/.remux-forge/presets/metadata/
+Rule 1: IF audio_title Not empty    THEN Clear field audio_title
+Rule 2: IF audio_format Not empty   THEN Set field audio_title = [audio_language] [audio_format]
 ```
 
-The dropdown in Metadata mode lists what is in that folder, and the editor writes there. **You never browse to a preset path in the WebUI**: the name you give a preset becomes its filename. The CLI, by contrast, takes an explicit path: `--preset /path/to/preset.json`.
-
-Presets are portable: copy the JSON file to another machine's preset folder and it appears in the dropdown.
-
-## The editor
-
-Press `F3` (or File ▸ Load preset…) in Metadata mode.
-
-![Preset editor](images/presets-dialog-overview.png)
-
-Three columns:
-
-- **Left**: the rule list, in execution order. Buttons per rule: `^` move up, `v` move down, `+` duplicate, `x` delete. **Add rule** at the bottom.
-- **Centre**: the selected rule, with its header fields, then the **IF** section, then the **THEN** section.
-- **Right**: the **token browser** and **function browser**, both filterable, which insert into whichever value field you last focused.
-
-At the top: the preset selector, the **name** field, and **New** / **Save** / **Delete**. A name is required before you can save. It becomes the JSON filename and has nothing to do with what the rules do.
-
-Hovering any control shows its explanation in the help area, the same way the Remux configuration dialog does.
-
-## Rule order
-
-Rules run **top to bottom**, and each rule sees the file *as modified by the rules before it*.
-
-This is the source of both the power and the confusion:
-
-```text
-Rule 1: IF audio title is not empty        THEN Clear field audio_title
-Rule 2: IF audio language equals ita      THEN Set audio_title = "Italian [audio_format]"
-```
-
-Rule 2's condition is evaluated against the state Rule 1 left behind. If Rule 2 had tested `audio_title is not empty`, it would never match, because Rule 1 just emptied it.
-
-Two consequences:
-
-- **Order determines the result.** Use `^`/`v` to put the rules in the sequence they must run.
-- When you need the value a field had *before* any rule touched it, use the `original.` prefix, `[original.audio_title]`. See [Reading values](#reading-values-tokens-and-functions).
-
-The snapshot model behind this, and why re-running analysis is deterministic, is in [Internals](Internals#metadata-how-the-pipeline-is-evaluated).
+Rule 2 tests `audio_format` because rule 1 has emptied every title. To read a value as it was on disk, before any rule ran, use the `original.` prefix, for example `[original.audio_title]`.
 
 ## Rule header
 
-| Field | Notes |
+| Control | What it does |
 |---|---|
-| **Description\*** | Required. It is the readable identifier for the rule everywhere else, in the change list, and in the hover tooltip that tells you which rule changed a field. Describe what the rule *does*. |
-| **Enabled** | Untick to disable a rule without deleting it. Handy for bisecting a preset that is doing something unexpected. |
-| **Advanced fields** | Reveals less common but still editable fields. Genuinely dangerous fields stay excluded regardless. If a preset already uses advanced fields you cannot untick this until you remove them. |
-| **Apply to** | The rule's **scope**: `Container`, `Video`, `Audio` or `Subtitles`. |
+| **Description*:** | Required. Names the rule in the simulation, so make it say what the rule does. Each rule should have its own description. |
+| **Apply to:** | **Container**, **Video**, **Audio** or **Subtitles**. A track scope evaluates the rule once per track of that type; **Container** evaluates it once per file. The scope decides which fields and operations are offered. |
+| **Enabled** | Off keeps the rule in the preset and skips it during analysis. Useful to see what a single rule contributes. |
+| **Advanced fields** | Adds the less common fields and tags to every list. It applies to the whole preset and is saved with it. While an advanced field is in use, it stays on. |
 
-**Apply to determines everything else.** It decides what the rule iterates over, which condition fields exist, and which fields you can edit:
+## IF: conditions
 
-| Scope | Runs | Typical fields |
-|---|---|---|
-| `Container` | once per file | `container_title`, `container_date`, file tags |
-| `Video` | once per video track | `video_title`, `video_language`, flags, video properties |
-| `Audio` | once per audio track | `audio_title`, `audio_language`, flags, audio properties |
-| `Subtitles` | once per subtitle track | `subtitle_title`, `subtitle_language`, flags, subtitle properties |
-
-Picking a mismatched field for the scope is a validation error: `field is not compatible with scope X`.
-
-## The IF section
-
-Every condition in the IF list must be true; the list is an **AND**. An empty IF list means the rule always applies (`Always true`), which is the correct form for a rule that must reach every file or every track.
-
-Four things you can add:
+All the conditions in the IF list must hold ("Every condition in this list must be true."). An empty list reads **Always true** and matches every file or track. Each condition has buttons to move it and delete it.
 
 ### Field condition
 
-The most common condition type. Four parts:
+**Field condition** compares one field with a value: field, operator, value.
 
-| Part | Notes |
-|---|---|
-| **Field** | Read from the **current pipeline snapshot**: i.e. as modified by earlier rules. |
-| **Operator** | See the table below. |
-| **Value** | A literal, or a template with tokens and functions. |
-| **Unit** | For numeric, size and duration comparisons. Normalises the value before comparing. Size: `KB`, `MB`, `GB`, `KiB`, `MiB`, `GiB`. Duration: `ms`, `s`, `min`, `h`. |
-
-Operators:
-
-| Group | Operators |
-|---|---|
-| Equality | `Equals`, `Not equals` |
-| Text | `Contains`, `Does not contain`, `Starts with`, `Ends with` |
-| Regex | `Regex`, `Not regex` |
-| Presence | `Empty`, `Not empty` |
-| Lists | `In list`, `Not in list` |
-| Numeric | `Greater than`, `Greater or equal`, `Less than`, `Less or equal` |
-| Ranges | `Between`, `Not between` |
-| Boolean | `True`, `False` |
-
-`In list` needs at least one value; `Between` needs both bounds; a bad regex is rejected at save time with the position.
-
-The **Unit** field is what makes size and duration comparisons readable. `audio_stream_size Greater than 200 MB` is a condition you can maintain; the same thing in raw bytes is not.
+- The field list holds the fields readable in the rule scope. Track scopes also read file and container fields, such as `file_name` or `container_title`.
+- The operators depend on the field type: text and language fields compare text and patterns, numbers and sizes compare values and ranges, flags offer **True** and **False**. The full table is in [Metadata reference](Metadata-Reference#condition-operators).
+- Text comparisons and regular expressions ignore upper and lower case. Language comparisons match the two- and three-letter forms of a language, so `it` matches `ita`.
+- **In list** and **Not in list** take several values: type a value and add it with **+**, remove it with **x**.
+- **Between** and **Not between** take a minimum and a maximum, separated by **to**.
+- Size and duration fields add a **Unit** list: `-` (bytes or milliseconds), `KB`, `MB`, `GB`, `KiB`, `MiB`, `GiB`, or `ms`, `s`, `min`, `h`. KB counts 1000 bytes and KiB 1024. A value typed with its own unit, such as `1.5GB`, keeps that unit.
+- The value can contain tokens and expressions, for example `[original.audio_title]`.
 
 ### OR alternatives
 
-A nested group where **at least one** inner condition must be true. This is how you express OR inside an otherwise-AND list:
-
-```text
-IF  subtitle_language equals ita
-AND OR alternatives:
-      subtitle_title contains Signs
-      subtitle_title contains Songs
-      subtitle_title contains Forced
-```
-
-Matches Italian subtitles whose title mentions any of the three.
+**OR alternatives** adds a group whose inner conditions are alternatives: the group holds when at least one of them holds ("At least one inner condition must be true."). The group is one item of the IF list, so it combines with the other conditions as AND. Groups sit at the top level of the IF list and contain field conditions, track comparisons and track counts.
 
 ### Track comparison
 
-Compares the **current track's** field against the *other tracks* in a group. This is how you express "the biggest one" without knowing any absolute sizes.
+Available in track scopes. **Track comparison** compares the current track with the other tracks of a group: **Compare** field, relation, group.
 
-| Comparison | True when the current track's value is… |
+| Relation | Holds when the current track's value is |
 |---|---|
-| `Equals at least one` | equal to at least one other track's |
-| `Different from all` | different from every other track's |
-| `Greater than all` | greater than every other track's |
-| `Greater or equal to all` | ≥ every other track's |
-| `Less than all` | less than every other track's |
-| `Less or equal to all` | ≤ every other track's |
-| `Largest in group` | the maximum in the group |
-| `Smallest in group` | the minimum in the group |
-| `Rank` | at position N when the group is ordered (rank must be > 0) |
+| **Equals at least one** | Equal to the value of at least one other track |
+| **Different from all** | Different from every other track |
+| **Largest in group** / **Smallest in group** | The largest or smallest in the group |
+| **Greater than all** / **Greater or equal to all** | Above (or equal to) every other track |
+| **Less than all** / **Less or equal to all** | Below (or equal to) every other track |
+| **Rank in group** | At the given position, where 1 is the largest |
 
-The group is chosen separately:
+Text and language fields offer the first two relations; numeric fields (numbers, sizes, durations) offer the others. Flags are tested with field conditions.
 
-| Track group | Members |
+The group is formed by the tracks of the same type that are still in the file, current track included:
+
+| Group | Tracks compared |
 |---|---|
-| `Same language` | tracks in scope sharing the current track's language |
-| `Same format` | tracks in scope sharing the current track's format |
-| `Same language and format` | both |
-| `All in scope` | every track of this type in the file |
+| **Same language** | Same language as the current track |
+| **Same format** | Same format |
+| **Same language and format** | Both |
+| **All in scope** | Every track of the type |
 
-`subtitle_stream_size` + `Largest in group` + `Same language` is the canonical "this is the full subtitle track, the small one is signs and songs" test.
-
-Not valid in `Container` scope. There are no other tracks to compare with.
+A track alone in its group is both the largest and the smallest.
 
 ### Track count
 
-Counts the tracks in the selected group and compares that number with a value. `Track count, Same language, Equals, 1` means "this is the only track in this language", which is a useful guard before setting a default flag.
+Available in track scopes. **Track count** counts the tracks of a group and compares the number with an integer, for example "tracks with the same language: Greater than 1".
 
-Also not valid in `Container` scope.
+## THEN: operations
 
-## The THEN section
+**Add operation** appends an operation; each operation has buttons to move it and delete it. Operations run in list order.
 
-Add one or more operations. They run in listed order, and can be reordered with `^`/`v`.
+| Operation | Scopes | What it does |
+|---|---|---|
+| **Set field** | All | Writes a value into a field. A value equal to the current one leaves the field as it is. |
+| **Clear field** | All | Empties a field. The list holds the fields that can be cleared, such as titles. |
+| **Set exclusive flag** | Tracks | Sets a flag on the current track and clears it on the other tracks of the **Exclusive group**. |
+| **Remove track** | Tracks | Removes the track from the file. The file is remuxed. |
+| **Set tag** / **Clear tag** | All | Writes or removes a managed Matroska tag. |
+| **Clear managed tags** | All | Removes every managed tag from the target. Needs **Confirm tag clearing**. |
+| **Add/update statistics** | All | Recomputes the track statistics tags (bitrate, duration, frame count and others). |
+| **Delete statistics** | All | Removes the track statistics tags. |
+| **Set attachment** | Container | Adds an attachment, or replaces the attachment with the same name. |
+| **Delete attachment** | Container | Removes the attachment with the given name. |
 
-| Operation | Effect |
-|---|---|
-| **Set field** | Set an editable field to a value (literal or template) |
-| **Clear field** | Empty a clearable field |
-| **Set exclusive flag** | Set a boolean flag on this track **and clear it on the rest of a group** |
-| **Remove track** | Delete the track from the file. **requires a remux**, so this is the operation that turns a fast job into a slow one. Track scopes only. |
-| **Add/update statistics** | Add or refresh the track statistics tags |
-| **Delete statistics** | Remove the track statistics tags |
-| **Set tag** | Set a managed Matroska tag |
-| **Clear tag** | Clear one managed Matroska tag |
-| **Clear managed tags** | Clear every managed tag on the target. **requires explicit confirmation** via a toggle in the operation, otherwise validation refuses it |
+Chapters are edited one file at a time in [Manual edit](Metadata-Manual-Edit#chapters).
 
-**Set field** and **Clear field** are not one action per field: the field is chosen from a dropdown filtered to what is valid for this rule's scope, and to non-advanced fields unless Advanced fields is enabled.
+### Values
 
-### Set exclusive flag
-
-This operation solves a problem that plain `Set field` cannot.
-
-Matroska's `default` flag is supposed to be unique. Setting it on one track with `Set field` leaves any *other* default track set too, and players then pick arbitrarily. `Set exclusive flag` sets it on the current track and **clears it on every other track in the chosen group**:
-
-| Exclusive group | Cleared on |
-|---|---|
-| `Same language` | other tracks with the same language |
-| `Same format` | other tracks with the same format |
-| `Same language and format` | both |
-| `All in scope` | every other track of this type |
-
-"Exactly one default audio per language" is `Set exclusive flag` on the default flag with group `Same language`. Trying to use it on a non-boolean field is a validation error.
-
-### Track position
-
-`video_index`, `audio_index` and `subtitle_index` are the track's position within its own type, counting from 1. **Set field** on one of them moves the track. Tracks only move among tracks of the same type: video, audio and subtitles never mix.
-
-"Italian audio first" is an `Audio` rule with `IF audio_language Equals ita` and `THEN Set field audio_index = 1`.
-
-| Situation | Result |
-|---|---|
-| Some tracks get a position, others do not | the placed tracks take their positions; the others fill the remaining slots in their original order |
-| The position is larger than the number of tracks of that type | the track goes last |
-| Two tracks ask for the same position | the file fails analysis with `Tracks X and Y both ask for position N` |
-| The track is already in that position | no change |
-
-Two tracks asking for the same slot means the rule is imprecise: `IF audio_language Equals ita` matches both Italian tracks of a file that has two. Narrow the conditions, for example by format or by channel count, so that each position picks a single track.
-
-Moving a track **requires a remux**, so the file's execution becomes `MkvMerge`. Track selectors (`a1`, `a2`, ...) keep naming the tracks in the order they had on disk, so they stay valid after a move.
-
-Chapters are not a preset operation. They are edited one file at a time from [Manual edit](Metadata-Mode#manual-edit-f4).
-
-### Tags
-
-**Tag target** decides where a tag lands:
-
-| Target | Writes to |
-|---|---|
-| `File` | the container's tags |
-| `Current track` | the current track's tags |
-| `All tracks` | every track's tags |
-
-Tag keys are chosen from a list; free-form tag XML is not available. Which keys are offered depends on the scope:
-
-| Available on | Keys |
-|---|---|
-| Container **and** tracks | `TITLE`, `SUBTITLE`, `DESCRIPTION`, `COMMENT`, `LANGUAGE` |
-| Container only | `SUMMARY`, `SYNOPSIS`, `DATE_RELEASED`, `GENRE`, `PART_NUMBER`, `PART_TOTAL`, `DIRECTOR`, `PRODUCER`, `WRITTEN_BY`, `COMPOSER`, `ENCODER`, `SOURCE`, `ORIGINAL_MEDIA_TYPE` |
-
-For a note on an individual track use `DESCRIPTION`, `COMMENT` or `SUBTITLE`. Attempting a container-only key on a track fails validation with `metadata is not managed by the UI: X`.
-
-`PART_NUMBER`, `PART_TOTAL`, `DIRECTOR`, `PRODUCER`, `WRITTEN_BY`, `COMPOSER`, `ENCODER`, `SOURCE`, `LANGUAGE` and `ORIGINAL_MEDIA_TYPE` are **advanced**: turn on Advanced fields to see them.
-
-**`LANGUAGE` tag values must be ISO 639-2** (`eng`, `ita`, `jpn`, `und`). MediaInfo often reports track languages as two-letter codes (`en`, `it`, `ja`), so converting is on you:
-
-```text
-{[audio_language]:ToLower():Replace("en","eng"):Replace("it","ita"):Replace("ja","jpn")}
-```
-
-## Reading values: tokens and functions
-
-Both condition values and operation values are **templates**: they accept tokens and function expressions as well as literal text.
-
-### Tokens
-
-Square brackets, substituted with the field's current value:
+**Set field** and **Set tag** take a value, a template that mixes literal text, tokens and expressions:
 
 ```text
 [audio_language] - [audio_format] [audio_channels_label]
-```
-
-→ `ita - DTS 5.1`
-
-The **token browser** on the right lists every token available in the current scope, filterable, and inserts at the cursor. It needs a focused value field first, otherwise you get `Select a value field in IF or THEN first`.
-
-Three prefixes change *which* snapshot a token reads:
-
-| Prefix | Reads |
-|---|---|
-| *(none)* | the current pipeline value, as modified by earlier rules |
-| `current.` | the same thing, written explicitly |
-| `original.` | the value **before any rule ran** |
-
-`original.` is how a rule reads a value that an earlier rule has overwritten. To clear a title and then rebuild it from the previous value:
-
-```text
-Rule 1: THEN Clear field audio_title
-Rule 2: THEN Set audio_title = "{[original.audio_title]:NormalizeSpaces()} - [audio_format]"
-```
-
-Five further prefixes read MediaInfo's raw field names directly for fields the catalogue does not model: `mi.current.*`, `mi.video.*`, `mi.audio.*`, `mi.text.*` and `mi.general.*`. Use them only when no catalogued field covers the value required; they bypass the type normalisation that catalogued fields receive.
-
-An unknown token is a validation error naming the token and its position.
-
-### Functions
-
-Functions wrap a value in braces and can be chained with `:` or with dots:
-
-```text
 {[file_name]:TrimEnd(4)}
-{[audio_title].Trim().NormalizeSpaces()}
-{[audio_sampling_rate]:Div(1000):Format(0.#)} kHz
 ```
 
-| Function | Example | Input → Output |
-|---|---|---|
-| `Trim()` | `{[audio_title]:Trim()}` | `  ITA Full  ` → `ITA Full` |
-| `TrimEnd(4)` | `{[file_name]:TrimEnd(4)}` | `Bleach - 001.mkv` → `Bleach - 001` |
-| `ToUpper()` | `{[audio_language]:ToUpper()}` | `ita` → `ITA` |
-| `ToLower()` | `{[audio_language]:ToLower()}` | `ITA` → `ita` |
-| `Replace(old,new)` | `{[audio_title]:Replace(FLAC,LPCM)}` | `FLAC 2.0` → `LPCM 2.0` |
-| `RegexReplace(pat,repl)` | `{[audio_title]:RegexReplace(\d+,02)}` | `Audio 01` → `Audio 02` |
-| `Substring(0,3)` | `{[audio_language]:Substring(0,3)}` | `Italiano` → `Ita` |
-| `Left(3)` | `{[audio_language]:Left(3)}` | `Italiano` → `Ita` |
-| `Right(3)` | `{[audio_language]:Right(3)}` | `Italiano` → `ano` |
-| `NormalizeSpaces()` | `{[subtitle_title]:NormalizeSpaces()}` | `ITA   Full` → `ITA Full` |
-| `Add(1000)` | `{[audio_bitrate]:Add(1000)}` | `24000` → `25000` |
-| `Sub(1000)` | `{[audio_bitrate]:Sub(1000)}` | `25000` → `24000` |
-| `Mul(2)` | `{[video_frame_count]:Mul(2)}` | `24` → `48` |
-| `Div(1000)` | `{[audio_bitrate]:Div(1000)}` | `1536000` → `1536` |
-| `Round(1)` | `{[video_fps]:Round(1)}` | `23.976` → `24` |
-| `Floor()` | `{[video_fps]:Floor()}` | `23.976` → `23` |
-| `Ceil()` | `{[video_fps]:Ceil()}` | `23.001` → `24` |
-| `Format(0.#)` | `{[audio_sampling_rate]:Div(1000):Format(0.#)} kHz` | `48000` → `48 kHz` |
+- `[token]` inserts a field value. The token of every field is listed in the Field detail viewer of the [workspace](Metadata-Workspace#field-detail-and-simulation-detail) and in the token browser.
+- `{...}` applies functions in sequence, for example `{[audio_title]:Trim():ToUpper()}`.
+- Values are checked against the field type: flags take `1` or `0` (also `yes`, `true`, `on`); languages are normalized to their three-letter ISO 639-2 code; numeric and list fields take valid values only.
 
-Division by zero is reported at validation time.
+The full syntax and the function list are in [Metadata reference](Metadata-Reference#expression-syntax).
 
-The **function browser** on the right inserts a function around whatever is already in the focused field, so put the token in first, then apply the function. Otherwise you get `Insert a token or expression in the value first`. Each function has an **`Ex.`** button that opens a worked example showing input, expression, output and notes, including argument order.
+Value fields offer suggestions as you type, such as `1`/`0` for flags and language codes for languages. `Shift+F2` on a text value opens a larger editor (**IF text editor** or **THEN text editor**).
 
-For long expressions, both IF and THEN values have a **text editor** dialog, a larger multi-line box, easier than editing a chain of five functions in a narrow input.
+### Set exclusive flag
 
-## Validation
+Matroska players expect a single track with the default flag. **Set exclusive flag** sets the chosen flag (for example `audio_default`) on the current track and clears it on every other track of the **Exclusive group**: **Same language**, **Same format**, **Same language and format** or **All in scope**. It works on flag fields.
 
-Save-time validation is strict and its messages name the exact rule and operation:
+### Track position
 
-| Message | Meaning |
+`video_index`, `audio_index` and `subtitle_index` are the position of a track among the tracks of its type, starting from 1. **Set field** on one of them moves the track; video, audio and subtitle tracks each keep their own sequence.
+
+- Tracks without a requested position fill the free positions in their original order.
+- A position beyond the number of tracks places the track at the end.
+- A track already in the requested position stays where it is.
+- Each position takes a single track: when two tracks ask for the same position, the file reports an error at analysis. Narrow the conditions, for example by format or channel count, so that each position picks one track.
+
+Moving a track remuxes the file. Track selectors such as `a1` and `a2` keep naming the tracks in their order on disk.
+
+### Tags
+
+**Set tag** and **Clear tag** take a tag key from the managed list and a **Tag target**:
+
+| Tag target | Writes to |
 |---|---|
-| `Duplicate Description: X` | two rules share a description. They must be unique |
-| `Metadata rule without Description at index N` | Description is required |
-| `Metadata rule without operations at index N` | a rule needs at least one THEN operation |
-| `field is not compatible with scope X` | wrong field for the rule's Apply to |
-| `SetExclusiveFlag requires a boolean field` | exclusive flag used on a non-boolean |
-| `field is not clearable` | Clear field on a field that cannot be emptied |
-| `metadata is not managed by the UI: X` | tag key not available for that target |
-| `RemoveTrack requires a track scope` | Remove track in Container scope |
-| `ClearTags requires explicit confirmation` | tick the confirmation toggle |
-| `unknown condition field X` | typo, or a field from the wrong scope |
-| `comparison with other tracks is not valid for Container` | track comparison in Container scope |
-| `rank must be greater than zero` | `Rank` needs a positive value |
-| `list requires at least one value` | `In list` with an empty list |
-| `range requires both minimum and maximum values` | `Between` with one bound |
-| `invalid regex: X` | the pattern does not compile |
-| `Unsupported metadata preset schema version: X` | the JSON is from a newer version |
-| `chapters are edited only from the manual editor` | a hand-written JSON contains an `EditChapters` operation |
+| **Current** | The target of the rule scope: the file in a **Container** rule, the current track in a track rule |
+| **File** | The container tags |
+| **Current track** | The tags of the current track |
+| **All tracks** | The tags of every track left in the file |
 
-Validation runs before the preset is written, so a rejected preset has never been applied to a file.
+In a **Container** rule writing to the file, a tag level list says what the tag describes: **Episode or movie (50)**, **Season (60)** or **Collection or series (70)**. Matroska stores a season number as `PART_NUMBER` at level 60 and an episode number as `PART_NUMBER` at level 50. Each tag starts at its usual level, for example 70 for `TVDB`.
+
+The tags offered depend on the scope and on **Advanced fields**; the list is in [Metadata reference](Metadata-Reference#managed-tags). Tags already in the file outside the managed keys stay as they are.
+
+**Clear managed tags** works on the target of the rule scope and requires **Confirm tag clearing**.
+
+### Attachments
+
+**Set attachment** takes the attachment name inside the file (placeholder `cover.jpg`), the file to attach (placeholder `/path/cover.jpg`) and the MIME type (placeholder `image/jpeg`).
+
+- The source path can contain tokens, so each file can get its own cover. The source file is read when the preset is applied.
+- An empty name takes the source file name; an empty MIME type is derived from the extension.
+- An attachment with the same name is replaced.
+- Players and media servers use `cover.jpg` or `cover.png` as the cover.
+
+**Delete attachment** removes the attachment with the given name; files without it keep their attachments as they are. Later rules see the updated `attachment_count` and `attachment_names`.
+
+## Right pane: help, tokens and functions
+
+- The help box describes the control under the mouse or with focus.
+- **Field/token browser** lists every token, with a search box (**Search token or field**). Clicking a token inserts it at the cursor of the last value field you used.
+- **Functions** lists the functions, with a search box (**Search function**). Clicking a function wraps the selected text, or the text before the cursor, in an expression. **Ex.** opens a **Function example** with an input value, how to write it, the output and details.
+
+## Preview on the reference file
+
+The center pane ends with **Preview on the reference file**, evaluated live on the file chosen in **Preview on** as you edit:
+
+- the number of rules that match the file and of the changes they produce, with the resulting execution mode;
+- the changes of the selected rule, as a table with **Target** (track selector, or **General** for the container), **Field**, **Before** and **After**. A rule without effect on the file reads "This rule matches nothing on this file."
+
+The preview uses the tags already loaded for the file. **Analyze** in the workspace gives the full result on every file.
 
 ## Design guidance
 
-**Keep rules narrow, and use several.** One rule per intention, with a description that says what it does. A rule doing four unrelated things is impossible to debug when one of them misfires.
+- Write one rule per intention. Several narrow rules with clear descriptions are easier to follow in the simulation than one rule doing many things.
+- Order the rules: clear before you set, set languages before rules that test the language, and put **Remove track** last so the earlier rules work on the tracks that stay.
+- Add a language or format condition to title rules, so each title reaches the tracks it describes.
+- Check the **Execution** column. **Remux** means a track is removed or moved, and the job takes as long as copying the files.
+- Test on copies: set **Output:** to **Output folder**, apply to a few files, check them, then switch to **Overwrite**.
+- To see what a rule contributes, switch its **Enabled** off, analyze again and compare.
 
-**Order the rules.** Clear before you set. Set languages before rules that condition on language. Put `Remove track` rules last so earlier rules are not operating on tracks that are about to disappear.
+## Examples
 
-**Guard your conditions.** `IF nothing THEN Set audio_title = "Italian"` also labels the Japanese track. Condition on language, format or size.
+Each example is written the way the editor presents it: scope, IF, THEN.
 
-**Always analyze, then read the Simulation detail.** Open the dialog, hover the changed fields, confirm the right rule changed the right thing. Presets are cheap to iterate on because analysis is free.
+### Container title from the file name
 
-**Check the Execution column.** `MkvMerge` means the preset contains a structural change. That may be intended, but it changes the cost of the job substantially on a large library.
+```text
+Apply to:  Container
+IF:        Always true
+THEN:      Set field container_title = [file_stem]
+```
 
-**Test on a copy first.** Set the output policy to `Output folder`, apply to a handful of files, inspect them, and only switch to `Overwrite` once you trust the preset.
+`Bleach - 001.mkv` gets the container title `Bleach - 001`. The execution is **In place** or **Copy and edit**.
 
-**Disable rather than delete** while iterating. Untick **Enabled**, re-analyze and compare the result to identify which rule produced a given change.
+### Descriptive titles on lossless audio
+
+```text
+Apply to:  Audio
+IF:        audio_quality Equals lossless
+THEN:      Set field audio_title =
+           [audio_language] - [audio_format] [audio_channels_label] [audio_bitdepth]bit/[audio_sampling_rate_khz]kHz
+```
+
+`audio_quality` reads `lossless` or `lossy` from the format, so one condition covers every lossless codec.
+
+### One default audio track per language
+
+```text
+Apply to:  Audio
+IF:        audio_quality Equals lossless
+           Track comparison: Compare audio_stream_size, Largest in group, Same language
+THEN:      Set exclusive flag audio_default, Exclusive group Same language
+```
+
+For each language, the largest lossless track becomes the default and the other tracks of that language lose the flag.
+
+### Italian audio first
+
+```text
+Apply to:  Audio
+IF:        audio_language Equals ita
+           Track comparison: Compare audio_stream_size, Largest in group, Same language
+THEN:      Set field audio_index = 1
+```
+
+The size comparison picks one Italian track, so a file with two Italian tracks still has a single track asking for position 1. The file is remuxed.
+
+### Full and signs subtitles by size
+
+Two Italian PGS tracks without useful titles: the full track is the larger one.
+
+```text
+Rule 1
+Apply to:  Subtitles
+IF:        subtitle_language Equals ita
+           subtitle_format Equals PGS
+           subtitle_stream_size Greater than 1, Unit MB
+           Track comparison: Compare subtitle_stream_size, Largest in group, Same language and format
+THEN:      Set field subtitle_title = ita - Full
+
+Rule 2
+Apply to:  Subtitles
+IF:        subtitle_language Equals ita
+           subtitle_format Equals PGS
+           Track count: Same language and format, Greater than 1
+           Track comparison: Compare subtitle_stream_size, Smallest in group, Same language and format
+THEN:      Set field subtitle_title = ita - Signs
+```
+
+The size floor in rule 1 and the track count in rule 2 give a lone track one label only.
+
+### Forced flag on signs subtitles
+
+```text
+Apply to:  Subtitles
+IF:        subtitle_title Contains Signs
+THEN:      Set field subtitle_forced = 1
+```
+
+Place it after the rules that set the subtitle titles, so it sees the new titles.
+
+### Remove a duplicate lossy audio track
+
+```text
+Apply to:  Audio
+IF:        audio_language Equals ita
+           audio_quality Equals lossy
+           Track count: Same language, Greater than 1
+           Track comparison: Compare audio_stream_size, Smallest in group, Same language
+THEN:      Remove track
+```
+
+The execution becomes **Remux**. **Simulation detail** marks the removed track with the rule that removed it, so you can confirm it is the one you expect.
+
+### Rebuild titles from scratch
+
+```text
+Rule 1
+Apply to:  Audio
+IF:        audio_title Not empty
+THEN:      Clear field audio_title
+
+Rule 2
+Apply to:  Audio
+IF:        audio_format Not empty
+THEN:      Set field audio_title =
+           {[audio_language]:ToUpper()} - {[audio_format]:NormalizeSpaces()} [audio_channels_label]
+```
+
+Every audio track ends up with a title in the same form, such as `ITA - DTS 5.1`.
+
+### Keep the original title as a suffix
+
+```text
+Apply to:  Audio
+IF:        audio_language Equals ita
+THEN:      Set field audio_title = Italiano - [original.audio_title]
+```
+
+`[original.audio_title]` reads the title as it was on disk, before any rule changed it.
+
+### Language for undefined tracks
+
+```text
+Apply to:  Audio
+IF:        OR alternatives:
+             audio_language Equals und
+             audio_language Empty
+THEN:      Set field audio_language = jpn
+```
+
+Use it on folders where the spoken language is known.
+
+### LANGUAGE tag from the track language
+
+```text
+Apply to:  Audio
+IF:        audio_language Not empty
+THEN:      Set tag LANGUAGE, Tag target Current track = [audio_language]
+```
+
+`LANGUAGE` is an advanced tag: turn on **Advanced fields**. The value is normalized to ISO 639-2, so `it` is written as `ita`.
+
+### Encoder tag on every file
+
+```text
+Apply to:  Container
+IF:        Always true
+THEN:      Set tag ENCODER, Tag target File = RemuxForge
+```
+
+`ENCODER` is an advanced, container-level tag.
+
+### Season and episode tags from the file name
+
+```text
+Apply to:  Container
+IF:        file_stem Regex S\d+E\d+
+THEN:      Set tag PART_NUMBER, Tag target File, Season (60) =
+           {[file_stem]:RegexReplace(.*S(\d+)E\d+.*,$1)}
+           Set tag PART_NUMBER, Tag target File, Episode or movie (50) =
+           {[file_stem]:RegexReplace(.*S\d+E(\d+).*,$1)}
+```
+
+`Show.S01E05.mkv` gets `PART_NUMBER` `01` at the season level and `05` at the episode level. `PART_NUMBER` is an advanced tag. The `RegexReplace` pattern is case sensitive, while the `Regex` condition ignores case.
+
+### Cover from the file's folder
+
+```text
+Apply to:  Container
+IF:        attachment_names Does not contain cover
+THEN:      Set attachment cover.jpg, file to attach [file_folder]/cover.jpg
+```
+
+Each file receives the `cover.jpg` stored in its own folder.
+
+### Clear managed tags on subtitle tracks
+
+```text
+Apply to:  Subtitles
+IF:        subtitle_language Equals ita
+THEN:      Clear managed tags, Confirm tag clearing on
+```
+
+### Refresh or delete track statistics
+
+```text
+Apply to:  Audio
+IF:        Always true
+THEN:      Add/update statistics
+```
+
+**Add/update statistics** recomputes the statistics tags from the file content, for example after the file was remuxed by another tool. **Delete statistics** removes them.
 
 ## Preset JSON
 
-The editor is the supported way to author presets. The JSON is readable, diffable and portable. A minimal example:
+The editor writes a JSON file with `SchemaVersion` 4, a `Name`, the preset-wide `ShowAdvancedFields` and the `Rules`. The complete schema is in [Metadata reference](Metadata-Reference#preset-json-schema).
 
-```json
-{
-  "SchemaVersion": 1,
-  "Name": "audio-titles",
-  "Rules": [
-    {
-      "Description": "Normalize Italian audio titles",
-      "Enabled": true,
-      "Scope": "Audio",
-      "When": {
-        "Conditions": [
-          { "Field": "audio_language", "Operator": "Equals", "Value": "ita" }
-        ]
-      },
-      "Operations": [
-        {
-          "Type": "SetField",
-          "Field": "audio_title",
-          "Value": "Italiano - [audio_format] [audio_channels_label]"
-        }
-      ]
-    }
-  ]
-}
-```
-
-The full schema is in [Metadata Reference](Metadata-Reference#preset-json-schema).
-
-Presets saved by earlier versions may contain the `RenameChapters`, `ClearChapters` or `SetTrackOrder` operations, which no longer exist. They are removed when the preset is loaded, and a warning names each rule that lost one: in the preset dialog, in the WebUI log when analysis starts, and on the CLI output. The rest of the preset loads unchanged. Save it from the editor to make the removal permanent. Track order is now expressed with [track positions](#track-position); chapters are edited from [Manual edit](Metadata-Mode#manual-edit-f4).
+To apply a preset from scripts, see [CLI](CLI).
 
 ## Next
 
-- [Examples: Metadata](Examples-Metadata): twelve worked presets
-- [Metadata Reference](Metadata-Reference): the complete field, token and function catalogue
-- [Metadata Mode](Metadata-Mode): analysing and applying
+- [Create preset with AI](Metadata-AI-Preset): a preset generated from a description
+- [Metadata workspace](Metadata-Workspace): analyzing and applying the preset
+- [Metadata reference](Metadata-Reference): fields, operators, tags, functions and JSON schema

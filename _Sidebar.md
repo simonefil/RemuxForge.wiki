@@ -1,32 +1,43 @@
 ## Start here
 
 - [Home](Home)
-- [Installation](Installation)
+- [Deploy](Deploy)
 - [Docker](Docker)
+- [Quick start](Quick-Start)
+- [Interface overview](Interface-Overview)
 
-## Using the WebUI
+## Remux
 
-- [WebUI Basics](WebUI-Basics)
-- [Remux Mode](Remux-Mode)
-- [Remux Synchronization](Remux-Synchronization)
-- [Remux Audio and Video](Remux-Audio-and-Video)
-- [Split Mode](Split-Mode)
-- [Metadata Mode](Metadata-Mode)
-- [Metadata Presets](Metadata-Presets)
-- [Bulk Rename](Bulk-Rename)
+- [Remux wizard](Remux-Wizard)
+- [Remux workspace](Remux-Workspace)
+- [EditMap editor](Remux-EditMap-Editor)
+- [Remux synchronization](Remux-Synchronization)
 
-## Examples
+## Split
 
-- [Remux](Examples-Remux)
-- [Split](Examples-Split)
-- [Metadata](Examples-Metadata)
+- [Split wizard](Split-Wizard)
+- [Plan review and workspace](Split-Workspace)
+- [Cut editor](Split-Cut-Editor)
+- [Cut editor: step by step](Split-Cut-Editor-How-To)
+- [Join parts](Split-Join-Parts)
+
+## Metadata
+
+- [Metadata workspace](Metadata-Workspace)
+- [Preset editor](Metadata-Presets)
+- [Create preset with AI](Metadata-AI-Preset)
+- [Manual edit](Metadata-Manual-Edit)
+- [Advanced rename](Bulk-Rename)
 
 ## Reference
 
-- [CLI Reference](CLI-Reference)
-- [Settings](Settings-Reference)
-- [Metadata Fields](Metadata-Reference)
-- [Codecs and Languages](Codec-and-Language-Reference)
-- [Internals](Internals)
+- [Settings](Settings)
+- [CLI](CLI)
+- [Codec and language reference](Codec-and-Language-Reference)
+- [Metadata reference](Metadata-Reference)
 - [Troubleshooting](Troubleshooting)
+
+## Project
+
+- [Internals](Internals)
 - [Development](Development)

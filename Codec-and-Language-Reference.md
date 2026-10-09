@@ -1,12 +1,19 @@
-# Codec and Language Reference
+# Codec and language reference
 
-Lookup tables for the values RemuxForge asks you to type: language codes, audio codec filters, episode-matching regexes, split time formats and output template tokens.
+Lookup tables for the values you type in RemuxForge: languages, audio codec names and episode matching patterns.
 
 ## Language codes
 
-Every field that takes a language, **Target language**, **Keep audio**, **Keep sub**, **Source language**, the metadata `LANGUAGE` tag, expects **ISO 639-2** three-letter codes, comma-separated.
+Language fields accept a language name, for example *Italian* or *Japanese*, or a code. RemuxForge turns every form into the three-letter ISO 639-2 code it writes into the files:
 
-The complete ISO 639-2 set is accepted. These are the ones in common use:
+| You type | RemuxForge uses |
+|---|---|
+| `Italian`, `italiano` | `ita` |
+| `it` (ISO 639-1) | `ita` |
+| `ita` (ISO 639-2) | `ita` |
+| `it-IT` (IETF tag) | `ita` |
+
+The whole ISO 639-2 list is accepted. The most common codes:
 
 | Code | Language | Code | Language |
 |---|---|---|---|
@@ -14,63 +21,59 @@ The complete ISO 639-2 set is accepted. These are the ones in common use:
 | `eng` | English | `tur` | Turkish |
 | `jpn` | Japanese | `swe` | Swedish |
 | `spa` | Spanish | `nor` | Norwegian |
-| `fra` / `fre` | French | `dan` | Danish |
-| `deu` / `ger` | German | `fin` | Finnish |
+| `fra` | French | `dan` | Danish |
+| `deu` | German | `fin` | Finnish |
 | `por` | Portuguese | `hun` | Hungarian |
-| `rus` | Russian | `ces` / `cze` | Czech |
-| `zho` / `chi` | Chinese | `ell` / `gre` | Greek |
-| `kor` | Korean | `ron` / `rum` | Romanian |
-| `ara` | Arabic | `nld` / `dut` | Dutch |
+| `rus` | Russian | `ces` | Czech |
+| `zho` | Chinese | `ell` | Greek |
+| `kor` | Korean | `ron` | Romanian |
+| `ara` | Arabic | `nld` | Dutch |
 | `hin` | Hindi | `heb` | Hebrew |
 
-Special-purpose codes:
+Special codes:
 
 | Code | Meaning |
 |---|---|
-| `und` | undefined; the value untagged tracks usually carry |
-| `mul` | multiple languages |
-| `zxx` | no linguistic content |
+| `und` | Undefined, the usual value of untagged tracks |
+| `mul` | Several languages |
+| `zxx` | No spoken content |
 
-### Bibliographic and terminological codes
+### Bibliographic codes
 
-Several languages have **two** valid ISO 639-2 codes: a bibliographic one (`ger`, `fre`, `chi`, `dut`, `gre`, `cze`, `rum`) and a terminological one (`deu`, `fra`, `zho`, `nld`, `ell`, `ces`, `ron`). RemuxForge accepts both, but **they are different strings**: a track tagged `ger` is not matched by a filter for `deu`.
+Some languages have a second, bibliographic ISO 639-2 code: `ger`, `fre`, `chi`, `dut`, `gre`, `cze`, `rum`, `alb`, `arm`, `baq`, `bur`, `geo`, `ice`, `mac`, `mao`, `may`, `per`, `slo`, `tib`, `wel`. RemuxForge reads each one as its terminological code (`ger` as `deu`, `fre` as `fra`, and so on), in your fields and in the tracks of the files. A filter for `deu` therefore also finds a track tagged `ger`.
 
-If a filter comes back empty on a language you know is there, check which of the two the file actually uses. Open the file's MediaInfo from the context menu and read the value.
+### IETF tags in Metadata
 
-Invalid codes are rejected at validation time, with a suggestion when the input is close to a real code.
+Metadata mode also edits the `*_language_ietf` fields, which hold IETF tags such as `it`, `it-IT`, `en-US`, `pt-BR`. Some players read this field first, so it can be set separately from the ISO 639-2 language. See [Metadata reference](Metadata-Reference).
 
-### IETF language tags
+## Audio codec names
 
-Metadata mode also exposes `*_language_ietf` fields, which take **BCP 47** tags rather than ISO 639-2: `it`, `it-IT`, `en`, `en-US`, `en-GB`, `ja`, `fr`, `de`, `es`, `pt-BR`. Some players read this field in preference to the ISO 639-2 one, so the two can be set independently.
-
-## Audio codec filters
-
-**Audio codec** (what to import) and **Keep codec** (what to keep from the source) accept these names and aliases, comma-separated and case-insensitive. Spaces, hyphens and colons are ignored during matching, so `DTS-HD MA`, `DTS HD MA` and `dtshdma` are the same thing.
+The audio codec fields of the [Remux wizard](Remux-Wizard#3-tracks), and the matching CLI options, accept these names and aliases, separated by commas. Upper and lower case are the same, and spaces, hyphens and colons are ignored: `DTS-HD MA`, `DTS HD MA` and `dtshdma` are one name.
 
 ### Dolby
 
-| You type | Matches |
+| You type | Selects |
 |---|---|
 | `AC3`, `AC-3`, `DD` | AC-3 |
 | `EAC3`, `E-AC-3`, `DD+`, `DDP` | E-AC-3 |
 | `TRUEHD` | TrueHD |
 | `MLP` | MLP |
-| `ATMOS` | **TrueHD *and* E-AC-3** |
+| `ATMOS` | TrueHD and E-AC-3, the two formats that carry Atmos |
 
 ### DTS
 
-| You type | Matches |
+| You type | Selects |
 |---|---|
-| `DTS` | **DTS core only**: not DTS-HD MA, not DTS-HD HR |
-| `DTS-HD` | DTS-HD Master Audio **and** DTS-HD High Resolution |
-| `DTS-HD MA`, `DTS-HDMA` | DTS-HD Master Audio only |
-| `DTS-HD HR`, `DTS-HDHR` | DTS-HD High Resolution only |
+| `DTS` | DTS core |
+| `DTS-HD` | DTS-HD Master Audio and DTS-HD High Resolution |
+| `DTS-HD MA`, `DTS-HDMA` | DTS-HD Master Audio |
+| `DTS-HD HR`, `DTS-HDHR` | DTS-HD High Resolution |
 | `DTS-ES` | DTS-ES |
 | `DTS:X`, `DTSX` | DTS:X |
 
-### Other
+### Other formats
 
-| You type | Matches |
+| You type | Selects |
 |---|---|
 | `FLAC` | FLAC |
 | `PCM`, `LPCM`, `WAV` | PCM |
@@ -81,111 +84,44 @@ Metadata mode also exposes `*_language_ietf` fields, which take **BCP 47** tags 
 | `OPUS` | Opus |
 | `VORBIS` | Vorbis |
 
-### Matching caveats
+Tips:
 
-1. **Bare `DTS` does not include DTS-HD MA.** Filtering a Blu-ray release for `DTS` gets you nothing if the track is DTS-HD MA. Use `DTS-HD MA`, or `DTS-HD` for MA and HR together.
-2. **`ATMOS` matches TrueHD *and* E-AC-3**, because Atmos ships inside either. If you specifically want the TrueHD track, say `TRUEHD`.
-3. **`PCM`, `LPCM` and `WAV` are the same filter.** MediaInfo reports the format as `PCM`, so all three alias to it.
+- For the lossless track of a Blu-ray, use `DTS-HD MA`, or `DTS-HD` for both HD variants; `DTS` selects the core format.
+- For the TrueHD Atmos track alone, use `TRUEHD`.
 
-### Lossless detection
+### Lossless and lossy
 
-The metadata field `audio_quality` reports `lossless` or `lossy`, derived from the format and MediaInfo's compression mode. Formats treated as lossless include DTS-HD Master Audio, DTS-HD High Resolution, TrueHD, PCM, LPCM, ALAC, APE, MLP, FLAC, WavPack, and anything MediaInfo explicitly marks as lossless.
+The Metadata field `audio_quality` reads `lossless` or `lossy`, from the format and from the compression mode MediaInfo reports. DTS-HD Master Audio, DTS-HD High Resolution, TrueHD, PCM, LPCM, ALAC, APE, MLP, FLAC and WavPack count as lossless, together with any track MediaInfo marks as lossless. A Metadata rule on `audio_quality` therefore covers every lossless format at once.
 
-A rule conditioned on `audio_quality Equals lossless` matches every format the detector recognises, so it does not need updating when a new codec appears. See [Examples: Metadata](Examples-Metadata).
+## Episode matching patterns
 
-## Episode matching regex
-
-Remux mode pairs source and language files by deriving an **episode ID** from each filename.
-
-**How the ID is built:** the pattern is matched against the filename, case-insensitively. If it has capture groups, the ID is the captured groups **joined with underscores**. Without groups, the ID is the whole matched text. Two files pair when their IDs are the **exact same string**.
+Remux pairs Source and Lang files through an **episode ID** read from each file name with the **Matching pattern**, a regular expression applied ignoring upper and lower case. The parts in brackets are the captured groups: the ID is the groups joined with `_`. A pattern without groups uses the whole matched text. Two files pair when their IDs are identical.
 
 Default: `S(\d+)E(\d+)`
 
-| Pattern | Matches | ID |
+| Pattern | Example name | ID |
 |---|---|---|
-| `S(\d+)E(\d+)` | `Bleach.S12E08.1080p.mkv` | `12_08` |
-| `(\d+)x(\d+)` | `Bleach.12x08.mkv` | `12_08` |
-| `[Ss](\d+)[ ._-]?[Ee](\d+)` | `Bleach S12 E08.mkv` | `12_08` |
-| `[Ee]p(?:isode)?[ ._-]?(\d+)` | `Episode 366.mkv` | `366` |
-| `- (\d+) ` | `[Group] Bleach - 366 [1080p].mkv` | `366` |
-| `(\d{3})` | `366.mkv` | `366` |
-| `(\d+)v\d` | `Bleach - 366v2.mkv` | `366` |
+| `S(\d+)E(\d+)` | `Show.S01E05.1080p.mkv` | `01_05` |
+| `(\d+)x(\d+)` | `Show.1x05.mkv` | `1_05` |
+| `[Ss](\d+)[ ._-]?[Ee](\d+)` | `Show S01 E05.mkv` | `01_05` |
+| `[Ee]p(?:isode)?[ ._-]?(\d+)` | `Episode 105.mkv` | `105` |
+| `- (\d+) ` | `[Group] Show - 105 [1080p].mkv` | `105` |
+| `(\d+)v\d` | `Show - 105v2.mkv` | `105` |
+| `(\d{3})` | `105.mkv` | `105` |
 
-### Common causes of failure
+Tips for patterns that pair every episode:
 
-**Zero-padding.** IDs are compared as strings, so `S12E08` → `12_08` and `S12E8` → `12_8` do **not** pair. Either write a pattern that normalises the difference, or fix one side with [Bulk Rename](Examples-Metadata#fix-zero-padding-so-remux-mode-can-match).
+- Use the same digits on both sides. IDs compare as text, so `S01E05` (`01_05`) and `S01E5` (`01_5`) are different episodes. Align the names with [Advanced rename](Bulk-Rename), or adjust the pattern.
+- Anchor the number. `(\d{3})` on `Show.1080p.105.mkv` captures `108` from `1080p`. Tie the number to a separator, a prefix or a suffix, as in `\.(\d{3})\.mkv`.
+- Check that the pattern fits both releases. The **Files and matching** step lists each pair with its status, so after changing the pattern **Reread files and tracks** shows the result immediately.
 
-**Greedy matches on the wrong number.** `(\d{3})` on `Bleach.1080p.366.mkv` matches `108`, not `366`. Anchor on something distinctive, a separator, a prefix, a suffix.
+## Split times and names
 
-**The pattern only fits one side.** Check the log after `F5`: it reports how many source files were found and how many language files were indexed. A language count of `0` means the pattern never matched anything on the donor side.
-
-Scanning is cheap. Change the pattern, press OK, press `F5`, and read the counts.
-
-## Split time formats
-
-Every split time field, **Ranges**, **Split at**, **Trim start**, **Trim end**, accepts:
-
-| Format | Example | Notes |
-|---|---|---|
-| `HH:MM:SS.mmm` | `00:21:40.500` | full timecode; the milliseconds are optional |
-| `MM:SS.mmm` | `21:40` | minutes and seconds |
-| `SS.mmm` | `1300.5` | plain decimal seconds |
-| `f<frame>` | `f31200` | exact frame index, 0-based |
-| `END` | `END` | end of the file |
-
-Time values are resolved against the file's **actual PTS list**, so they land on the right frame even on VFR content. `f<frame>` sidesteps timecode conversion entirely and is the precise option when you have a frame number from a frame-accurate player.
-
-Ranges are written `start-end` and separated by commas:
-
-```text
-00:00:00-00:21:40,00:21:40-END
-f0-f31199,f31200-END
-```
-
-## Split output template tokens
-
-| Token | Value |
-|---|---|
-| `{source_name}` | input filename without extension |
-| `{n}` | segment number, starting at 1 |
-| `{n:02d}` | segment number zero-padded to 2 digits |
-| `{n:03d}` | zero-padded to 3 digits |
-| `{n+213:03d}` | number with a positive offset, padded |
-| `{n-1}` | number with a negative offset |
-| `{start}` | segment start timestamp |
-| `{end}` | segment end timestamp |
-| `{chapter_name}` | name of the segment's first chapter |
-
-Defaults per cut mode:
-
-| Mode | Default template |
-|---|---|
-| Chapter pattern, Ranges, Split at | `{source_name}.part{n:02d}.mkv` |
-| Trim | `{source_name}_trimmed.mkv` |
-| Chapters each | `{source_name}.ch{n:02d}.mkv` |
-
-The offset form continues an existing numbering. `{n+213:03d}` starts at `214`, since `{n}` starts at 1. Filenames are sanitised, and a segment that would overwrite the input file aborts the job.
-
-## Bulk rename tags
-
-Used by the **New Name** rename method. See [Bulk Rename](Bulk-Rename#new-name).
-
-| Tag | Value |
-|---|---|
-| `<Name>` | original name without extension |
-| `<Ext>` | original extension without the dot |
-| `<Folder>` | parent folder name |
-| `<Inc:start:step:pad>` | incrementing counter; parameters optional, defaults `1:1:1` |
-| `<Date:format>` | last-modified date, .NET format string |
-| `<Rand:min:max>` | random integer, inclusive |
-
-```text
-Bleach.S12E<Inc:214:1:3>.<Ext>    →  Bleach.S12E214.mkv, …E215, …E216
-<Name>_<Date:yyyy-MM-dd>.<Ext>    →  episode_2026-07-30.mkv
-```
+Split time formats, naming variables and default file names are listed in [Split wizard](Split-Wizard#writing-times) and [File names](Split-Wizard#3-file-names). The command-line forms are in [CLI](CLI#value-formats).
 
 ## Next
 
-- [Remux Mode](Remux-Mode) · [Split Mode](Split-Mode) · [Metadata Mode](Metadata-Mode)
-- [CLI Reference](CLI-Reference): where these values appear as flags
-- [Metadata Reference](Metadata-Reference): the metadata field and token catalogue
+- [Remux wizard](Remux-Wizard)
+- [Split wizard](Split-Wizard)
+- [Metadata reference](Metadata-Reference)
+- [CLI](CLI)

@@ -1,294 +1,400 @@
 # Internals
 
-How the analysis and file operations actually work. This page is for understanding *why* RemuxForge behaves the way it does; nothing here is needed to use it.
+This page describes how RemuxForge's analysis and file operations work, and why they behave the way they do. It is background reading: the other pages cover everything needed to use the program.
 
-Everything below is described from the implementation. Where a value is configurable it is named as it appears in [Settings Reference](Settings-Reference#advanced-settings).
+The numbers are the built-in defaults. Where a value can be changed, the page names the setting.
 
-## Split: how a cut is made
+## Split
 
-Frame-perfect cutting of an inter-frame codec is the least obvious operation in RemuxForge, because a segment that starts mid-GOP cannot simply be copied: the frames between the requested start and the next keyframe are predicted from frames outside the segment.
+### Analysis of the source
 
-### Preparation, common to both paths
+Every Split operation starts from one analysis of the source file. The analysis is cached in memory, keyed by full path, modification time and size, and kept up to a 256 MB budget with least-recently-used eviction. The same analysis serves three things: the plan preview, the cut editor and the execution.
 
-1. **Chapters** are read with `mkvextract`.
-2. **Presentation timestamps** are extracted with `mkvextract <file> timestamps_v2 0:<temp>`, producing the per-frame PTS list. This comes from **Source raw** when set, otherwise from the input.
-3. **Frame count** is counted with `ffprobe` and compared against the length of the PTS list. A mismatch aborts the job, because the two would no longer index the same frames.
-4. **Duration** is read with `ffprobe -show_entries format=duration`.
-5. Segments are built from the cut mode, then named from the template.
-6. **Video parameters** are read with `ffprobe`: codec, pixel format, colour space, primaries, transfer, range. These are reused verbatim when a re-encode is needed.
-7. If any segment's output path resolves to the input file, the job aborts before writing anything.
+The analysis reads:
 
-### Fast path
+1. **Chapters**, with `mkvextract`, from the default edition. Only top-level chapters are read; other editions and nested chapters produce a warning. A file with ordered chapters is refused, because those chapters point into other segments and cannot be moved in time.
+2. **Packet count**, by counting the `ffprobe` video packets.
+3. **Presentation timestamps**, with `mkvextract timestamps_v2`. When that file contains one more line than there are packets, the extra line is the exact end of the video. Otherwise the end comes from the last packet's PTS plus its duration. As a last resort it comes from the container duration, with a warning.
+4. **Keyframe flags**, from `ffprobe`, re-sorted into presentation order.
+5. **Video parameters**: codec, pixel format, color space, primaries, transfer and range.
+6. **Frame-rate mode**, CFR or VFR, as reported by MediaInfo.
 
-Selected when **Snap is not `off`** and Source raw is either unset or equal to the input. Boundaries have already been moved to keyframes, so nothing needs re-encoding.
+The plan is valid only when the packet count equals the number of timestamps. If they differ, frame indexes and byte offsets would no longer describe the same frames.
 
-The frame-rate mode (CFR or VFR) is detected first; if it cannot be determined the job stops rather than guessing. The cut is then `mkvmerge --split parts:<start>-<end>`.
+### Planning
 
-There is one exception. **mkvmerge will not split FLAC audio together with the video**, so when a FLAC track is present the segment is built in two pieces: `mkvmerge` splits the video alone (`--no-audio --no-subtitles --no-chapters`), `ffmpeg` copies audio and subtitles for the same time range (`-map 0:a? -map 0:s? -c:a copy -c:s copy -vn -avoid_negative_ts make_zero`), and the two are muxed together.
+Rule-based configurations (pattern, ranges, trim, split-at, one file per chapter, N chapters per episode) are turned into segments on the frame grid. A time is converted to the first frame at or after it. **Snap** (`before`, `after`, `nearest`) then moves segment starts to keyframes. When two segments share a boundary, it moves once for both. A move that would erase a segment is refused and reported. After snapping, chapters are re-selected from the final boundaries, and only then are output names rendered, so `{start}` is the real start.
 
-### Slow path
+The plan also records:
 
-Selected when **Snap is `off`** (frame-perfect), or when Source raw points at a different file. The raw video bitstream is extracted, and `ffprobe` produces a frame map of byte offset, size and keyframe flag for every frame.
+- whether each segment starts on a keyframe, and how many frames would need re-encoding (up to the next keyframe, searched within 500 frames);
+- whether the segments cover the whole file (a partition) or only parts of it (an extraction);
+- output name collisions, existing outputs, and any output that would overwrite the input.
 
-**Timecodes.** A `timecode format v2` file is written for the segment, rebased so its first frame is time 0, with millisecond values taken from the source PTS list. This is what preserves VFR timing across the cut.
+### Cut-editor documents and montage
 
-**If the segment starts on a keyframe**, the video bitstream is a plain byte-range copy from that frame's offset to the end of the last frame's data. No decoding at all.
+The cut editor and the Split wizard both work on a **document**: one source, identified by path, size and modification time, plus a list of outputs. Each output is an ordered list of **clips**, and each clip is a frame range `[start, end)` of that source. Every edit is a command applied to a copy of the document, for example:
 
-**If it does not**, the segment is built in three pieces:
+- split, trim or move a clip;
+- insert or append a range of the source;
+- copy clips between outputs;
+- merge outputs;
+- remove a range of the result.
 
-| Piece | How it is produced |
-|---|---|
-| **head** | frames from the requested start up to (not including) the next keyframe, re-encoded all-intra |
-| **parameter sets** | the original SPS/PPS/VPS, extracted from the raw bitstream |
-| **rest** | byte-range copy from that keyframe to the end of the segment |
+If a command is rejected, the document stays as it was. The result is checked for structural validity before it replaces the original.
 
-Three details make this work:
+Because clips are ranges of one source, an output can reorder sections, repeat a section, or assemble a montage from distant parts of the same file. A **projection** computes, for every clip, its position in the source and in the result, both in frames and in seconds, together with the result's chapters, file name and path. The editor's preview and the execution use that same projection.
 
-- The head is **re-encoded from the original container**, not from an isolated raw fragment, so the decoder receives correct extradata and reference frames. The search for the previous keyframe determines how many frames are decoded and discarded before the range of interest.
-- The search for the next keyframe is bounded (`KEYFRAME_LOOKAHEAD`, 500 frames). If none is found within the segment, the job fails rather than producing something wrong.
-- The **original parameter sets are re-injected between head and rest**. After the re-encoded head the decoder holds the *new* encoder's parameter sets, which do not describe the untouched original frames that follow.
+### Fast path and re-encode path
 
-The re-encoded head is then probed: if it does not contain exactly the expected number of frames, the job fails.
+A clip uses the **fast path** when it starts on a keyframe and ends on a keyframe or at the end of the file. Otherwise it uses the **re-encode path**. Rule-based plans executed from the CLI choose once for the whole plan: the fast path applies when Snap is active, the frame-rate mode is known, and every segment ends on a keyframe or at the end of the file.
 
-**Assembly.** head + parameter sets + rest are concatenated into one bitstream, remuxed with `mkvmerge -o video.mkv --timestamps 0:timecodes.txt video.bs`, and the resulting frame count is checked against the expectation a second time. Audio and subtitles are copied for the time range with `ffmpeg` into a separate container, chapters are written to a `Simple`-format file rebased to the segment start (generic `Chapter N` names are renumbered), and a final `mkvmerge` combines video, AV and chapters.
+**Fast path.** `mkvmerge --split parts:<start>-<end>` cuts the segment and keeps the native timestamps. Chapters are then written with `mkvpropedit`. When the source contains FLAC audio, the video is split alone with `mkvmerge`, `ffmpeg` copies audio and subtitles for the same range, and the two are muxed together. This is needed because `mkvmerge` splits FLAC only on its own frame boundaries.
 
-If audio/subtitle extraction fails, the segment is muxed video-only with a warning rather than failing.
+**Re-encode path.** This path works on the raw H.264, HEVC or MPEG-2 bitstream:
 
-The slow path therefore decodes and re-encodes only the frames between the requested start and the next keyframe, and verifies the frame count twice along the way. It also extracts the full raw bitstream and builds a frame map for the whole file first, which the fast path does not do.
+1. The raw video track is extracted. `ffprobe` builds a map with the byte position, size and keyframe flag of every frame.
+2. A presentation-to-decode index map is built, so B-frame reordering is handled frame by frame.
+3. If the clip **starts on a keyframe**, its frames are copied byte for byte.
+4. If it **starts mid-GOP**, the frames up to the next keyframe (the *head*) are re-encoded as all-intra. They are decoded from the original container, so the decoder has the correct extradata and references. The encoder is x264 or x265 at CRF 14 with `keyint=1:bframes=0`, or MPEG-2 at `-q:v 2 -g 1`. Pixel format and color parameters are copied from the source. Everything from that keyframe on is copied byte for byte.
+5. If the last frames of a clip depend on a reference beyond the cut, as in a B-pyramid, those frames (the *tail*) are re-encoded the same way.
+6. The **original parameter sets** (H.264 SPS/PPS with an access unit delimiter, HEVC VPS/SPS/PPS, or the MPEG-2 sequence header) are written in front of the copied frames. The copied frames then decode with their own parameters, even after a re-encoded head.
+7. The pieces are concatenated and muxed with `mkvmerge --timestamps 0:timecodes.txt`.
+
+The frame count is checked repeatedly: on the raw frame map, on the re-encoded head and tail, after muxing each clip, and on the finished output.
+
+### VFR timing
+
+On the re-encode path, each clip gets a `timecode format v2` file. It holds the clip's own source timestamps, rebased so the first frame is time 0. Variable frame rate therefore survives the cut exactly.
+
+For document outputs, the finished file is checked once more. Its timestamps are extracted again, and every frame must sit at its projected position (`result start + source PTS - clip source start`) within one millisecond. The total duration must match the projection.
+
+### Audio, subtitles and attachments
+
+Each clip is cut with its audio. When an output has several clips, the clips are appended with `mkvmerge`. If FLAC is present, the FLAC tracks are joined separately with the ffmpeg concat demuxer, using the projected clip durations, and then put back in their original track order. The final mux restores each track's language, name and default/forced flags, and carries over the source's attachments and global tags.
+
+Subtitles are cut by RemuxForge itself. SRT, ASS/SSA, PGS and VobSub tracks are extracted, their events are clipped and re-timed for each clip, and the results are written as standalone tracks:
+
+- PGS events become self-contained display sets.
+- VobSub entries get new SPU dates, PES timestamps and IDX entries.
+- When an output is the unchanged full source, its subtitle tracks are copied as they are.
+
+Each output is assembled in a temporary folder next to its destination and moved into place only when it is complete. Before and after every output, the source is checked to confirm it has not changed. The status of each output is reported individually: done, skipped because it exists, failed, or cancelled.
+
+### Chapters
+
+Chapters are handled as nanosecond start times with their names and languages:
+
+- **Cut**: a segment keeps the chapters that start inside it. They are rebased to zero, and each end time is truncated at the cut.
+- **Montage**: each clip contributes the chapters of its own range, placed at the clip's position in the result. A repeated clip repeats its chapters.
+
+The result is written as Matroska chapter XML with a single edition.
+
+### Joining parts
+
+**Join parts** concatenates complete files in order with `mkvmerge` append, without re-encoding. All parts must have the same track layout: the same number of tracks and, per track, the same type and codec, video dimensions, audio channels, sample rate and bit depth. Chapters are concatenated by shifting each part by the duration of the parts before it. When a part ends exactly where the next one has an opening chapter, the next part's chapter is used. The output is built in a temporary folder and moved into place after its track count and duration have been checked. Any `mkvmerge` warning fails the join. The proposed output name is the first part's name with suffixes such as `part1`, `cd1` or `disc1` removed.
 
 ## Shared geometry bootstrap
 
-Frame-sync, Deep analysis and Speed correction establish picture geometry before measuring time. This prevents a different scan, crop, sample aspect ratio or small translation from being mistaken for a temporal mismatch.
+FrameSync, Deep Analysis and Speed correction first establish how the two pictures relate in space, and only then measure time. A different scan, crop, pixel aspect ratio or small shift is therefore measured as geometry, and the timing analysis starts from aligned pictures.
 
-1. FFmpeg supplies coded size, SAR and DAR for both files.
-2. An explicit `L:R:T:B` analysis crop wins when present. Otherwise 24 native-resolution frames distributed across each file are inspected, non-informative frames are discarded, and the stable black borders define the active rectangle.
-3. Informative, non-duplicate frames are sampled every three seconds within the first three minutes. CPU/OpenCV or Vulkan SIFT and homography RANSAC find secure cross-file matches; at least five independent, geometrically concordant matches are required.
-4. The accepted homographies are reduced to axis-aligned X/Y scale and translation. A robust consensus rejects unrelated pairs, then pixel and gradient correlation refines the four parameters.
-5. The intersection of the two active pictures becomes the common comparison viewport. The same crop, scale and translation are retained for subtitle canvas rewriting.
+1. **Coded geometry.** `ffmpeg` reports coded size, SAR and DAR for both files.
+2. **Active picture.** An explicit **Source crop** / **Lang crop** (`L:R:T:B`) is used when one is set. Otherwise 24 native-resolution frames spread across each file are analyzed:
+   - frames that carry little picture information are discarded;
+   - per-row and per-column luminance profiles locate stable black borders;
+   - the median across frames defines the active rectangle.
+3. **Secure matches.** Within the first three minutes, informative and non-repeating frames are sampled every 1.5 seconds and normalized to 512×512. SIFT features with homography RANSAC, on CPU/OpenCV or on Vulkan, are matched across every source and language sample.
+4. **Transform.** Each accepted homography is reduced to an axis-aligned X/Y scale and translation, within plausible limits. Candidates are clustered, and at least five *independent* pairs must agree: no anchor frame is reused, and no pair is a near-duplicate. The median of the cluster is then refined by coordinate descent, maximizing a mix of luminance and gradient correlation over a tile grid.
+5. **Common viewport.** The intersection of the two active pictures becomes the comparison area used by the temporal analysis. Its crop, scale and translation are stored with the result, and the subtitle canvas rewrite uses them later.
 
-SIFT therefore answers only the bootstrap question, “which pixels describe the same picture geometry?”. Temporal alignment is measured separately. A small frame-to-frame gate weave does not become a different global transform: consensus is taken across independent matches, while the later dHash comparison operates at a much coarser spatial resolution.
+SIFT answers only the spatial question: which pixels show the same picture. Timing is measured afterwards with compact dHashes, at a much coarser spatial resolution.
 
-Deep analysis also calibrates its central dHash viewport from independent windows. The SIFT consensus replaces that viewport only when the affine projection measurably repairs dHash agreement on the already-confirmed pairs.
+## FrameSync
 
-## Frame-sync: how the offset is found
+FrameSync measures **one constant offset**. After the bootstrap, it compares horizontal and vertical 64-bit dHashes, computed on the common viewport at each frame's real presentation timestamp.
 
-Frame-sync produces one constant offset. After the shared geometry bootstrap it extracts compact horizontal and vertical dHashes on the real frame PTS.
+### Initial candidate
 
-### Phase 1: initial delay
+When the source's first audio track has a defined language and the language file has an audio track in the same language, the audio supplies the first candidate. Normalized energy envelopes (16 kHz mono, 10 ms steps) are correlated:
 
-When both files contain a usable audio track in the same language, normalized audio-envelope correlation supplies the initial candidate. Audio is a fast way to locate the search corridor here; it does not replace the later visual verification. If that candidate fails the video checkpoints — for example because the two muxes assign different container delays to the shared audio track — Frame-sync runs the full visual search and repeats the checkpoints from the visual candidate. The video therefore remains authoritative.
+- in three 20-second windows at 20%, 50% and 80% of the file;
+- with a coarse search over ±120 seconds and then a fine search;
+- with at least two windows agreeing within 60 ms.
 
-Without a shared track, three dense visual windows centred at roughly 20%, 50% and 80% of the source are compared. Similar dHashes vote for their PTS difference. At least two measurable windows are required, and every measured window must agree on the same offset; disagreement indicates an edit rather than a weaker vote.
+The audio candidate goes straight to video verification. If it fails there, FrameSync runs the visual search below and verifies that result instead.
 
-### Phase 2: checkpoint verification and final offset
+Without a shared audio track, the visual search is the starting point. Three 20-second source windows at 20%, 50% and 80% are compared against a ±60-second language corridor. Every pair of similar frames votes for its timestamp difference, and the densest 100 ms cluster wins. At least two windows must be measurable, and they must agree within 200 ms.
 
-The candidate is tested at `VideoSync.NumCheckPoints` positions distributed through the episode, 9 by default. Each checkpoint decodes a six-second source window and the corresponding wider language corridor at full frame rate. A coarse and then fine dHash scan measures both the best offset and the fraction of source frames it explains.
+### Checkpoints and final offset
 
-An unmeasurable checkpoint is omitted. A well-supported checkpoint that reports another offset rejects the result, because the files do not have one constant relationship. At least `FrameSync.MinValidPoints` accepted checkpoints are required, their offsets must agree within the calibrated tolerance, and their median is the final delay.
+The candidate is verified at `VideoSync.NumCheckPoints` positions spread evenly through the file (9 by default). At each checkpoint, a 6-second source window is decoded at full frame rate against a language corridor of ±1 second around the candidate. A coarse scan and then a fine scan measure the best offset and the fraction of source frames it explains.
 
-**Confidence** is the mean explained-frame fraction of the accepted checkpoints. Frame-sync deliberately uses the CPU hash backend for these short windows: device startup and transfers would cost more than the dHash work itself. The selected vision backend still applies to the shared SIFT geometry bootstrap.
+- A checkpoint that explains too few frames is left out, because it is unmeasurable.
+- A well-supported checkpoint that finds a different offset rejects the result, because the two files do not share one constant relationship.
+- At least `FrameSync.MinValidPoints` checkpoints (5) must be accepted, and they must agree within 100 ms of their median. That median is the final delay.
+- **Confidence** is the mean explained fraction of the accepted checkpoints, and it must reach 0.35.
 
-## Deep analysis: how the edit map is built
+FrameSync computes these short checkpoint windows on the CPU, where they are fastest. The selected vision backend runs the SIFT bootstrap.
 
-Deep analysis produces a **list of cut and insert operations** describing how the language release differs from the source. The video dHash profile is the primary temporal measurement; geometry has already been established by the shared bootstrap.
+## Deep Analysis and the EditMap
 
-### Phase 1: one linear signal extraction
+Deep Analysis describes how the language release differs from the source as an **EditMap**: an ordered list of `CUT_SEGMENT` and `INSERT_SILENCE` operations, each scoped as head, body or tail, plus a stretch factor and a residual audio offset. Video is the primary measurement.
 
-Each file is decoded once in PTS order into two 64-bit dHashes, luminance, a small grayscale thumbnail and the real timestamp of every frame. Manual stretch is applied to the language PTS before comparison. CPU and Vulkan backends calculate the same hashes and offset grids.
+### Preparation
 
-When the files expose a usable shared audio track, its energy envelope is extracted as optional corroborating evidence. Missing audio does not invalidate the visual pipeline.
+1. The selected hash backend is opened. The job stops if it is unavailable.
+2. A **dHash viewport** is calibrated on two independent windows (around 400 s and 1200 s). The calibration searches zoom and vertical-shift variants of a central square and keeps the pair of viewports with the highest match rate.
+3. The geometry bootstrap runs. Its affine projection replaces the language viewport only when the calibrated viewport explains at most half of the bootstrap's confirmed pairs **and** the projection explains strictly more of them.
+4. Each file is decoded once, in presentation order and in parallel. Every frame yields two 64-bit dHashes, mean luminance, contrast, a 12×12 thumbnail and its real timestamp. A manual stretch factor is applied to the language timestamps.
+5. Audio energy envelopes are extracted when audio tracks are available. They are optional evidence.
 
-### Phase 2: the global offset scale
+### Global offset scale
 
-At fixed intervals across the complete source timeline, each source dHash searches the corresponding Language corridor. A temporal anchor is retained only when its best match is below the detection threshold and no second, temporally distinct match is equally plausible. Repeated frames, scrolling credits and other ambiguous pictures therefore do not vote. Each retained PTS difference is quantized on the Language frame grid.
+Every 160 ms of source, the source dHash is searched within a ±120-second language corridor (`DeepAnalysis.OffsetSearchRadiusMs`). An **anchor** is kept only when two conditions hold: its best match is close, and no temporally distinct candidate matches equally well. Repeated frames, scrolling credits and other ambiguous pictures therefore do not vote. Each anchor's offset is quantized to the language frame grid.
 
-A single global dynamic-programming pass assigns every anchor to one of the observed offset states. Exact and one-frame-adjacent evidence is rewarded, while every state transition is penalized. Consecutive equal states become one regime; one-frame phase jitter is absorbed and unsupported excursions between compatible neighbours do not become edits. A terminal regime is preserved only when at least two anchors support a real final change. Transitions between the resulting regimes become cut or insert candidates.
+A single dynamic-programming pass then assigns every anchor to an offset state. It rewards agreement and charges a penalty for every change of state. Neighboring states within two frames are merged, and short excursions between compatible neighbours are absorbed. A final change at the end of the file is kept only when at least two anchors support it and the jump is at least 800 ms. The transitions between the resulting regimes become candidate cuts and inserts.
 
-### Phase 3: boundaries, duration and judgement
+### Boundaries and durations
 
-The provisional scale is first anchored by the constant offset that maximizes agreement over the whole file. For every candidate, full-rate frame distances then refine the transition between the before and after offsets. The search bracket expands when the best change point touches an edge. A nearby black run selects its start; exclusive frames and the nearest supported visual extreme can move a non-black boundary to the first frame owned by the new regime.
+The composer refines the candidates in this order:
 
-Operation duration is not inferred from a detector width. The offsets on the stable regions to both sides are independently centred with coarse and fine dHash scans, and their difference is quantized to an integer number of Language frames. Shared audio is optional corroboration: it can select the point inside an ambiguous black interval and can settle a one-frame duration ambiguity. For a duplicated source cadence only, a reliable audio measurement can veto a visual step whose offset does not move. Closed opposite-operation pairs remain determined by video so audio cannot distort their equal frame counts.
+1. **Re-anchor.** The constant offset that best explains the whole file is located with a three-stage scan, and all offsets are shifted to it.
+2. **Durations.** On each stable region between operations (at least 4 seconds), the offset is measured independently with coarse and fine scans. The difference between neighboring regions, quantized to whole language frames, is the operation's duration. Transitions of at most one frame are discarded and the scale is re-chained.
+3. **Change point.** Within a window around each transition, the boundary is placed where the fewest frames are left unexplained. For small jumps, thumbnail distances break ties. The window widens while the best point touches its edge.
+4. **Boundary rules.**
+   - A nearby black run sets the boundary at its start. When several black runs compete, the one whose length best matches the jump wins, then the one that is silent in both audio tracks.
+   - Inside a dark stretch, the boundary can move to the point where one audio track falls silent and the other does not.
+   - For small jumps, a scene change can set the boundary.
+   - Frames that exist only in the source push the boundary to the first frame that belongs to the new regime.
+5. **Final measurement.** Offsets are re-measured on the decided boundaries, the map is re-anchored, and its coverage is measured.
 
-Transitions of at most one frame are discarded and the remaining offset scale is stitched back together. The complete EditMap is then re-anchored and measured over the entire file.
+When the two files share an audio language, the audio then measures a **residual constant offset** of the language audio relative to its video. It uses short, strongly correlated windows across every stable region, and they must agree within 20 ms. The result is stored in the EditMap and applied when the audio is rendered.
 
-The map is accepted only if its ordered operations keep at least the calibrated fraction of sampled frames aligned. Coverage is therefore a whole-file validity check, not a timeout or a performance gate.
+### Coverage
 
-### Backend execution
+The finished map is accepted only when its operations keep enough of the file aligned. Every fifth source frame is compared with its mapped language frame (best of ±2 frames) using the cosine of their thumbnail gradients. The fraction of aligned samples must reach `DeepAnalysis.MinimumCoverage` (90% by default, adjustable as **Minimum Deep Analysis coverage** in **Advanced settings**). Inserted gaps and frames before the language file starts are left out of the count. This check validates the whole file.
 
-`Advanced.VisionBackend` selects CPU or Vulkan visual compute. For Deep analysis this covers dHash generation/grid scans and the SIFT/RANSAC geometry bootstrap. For Frame-sync it covers the geometry bootstrap, while its short temporal dHash windows intentionally stay on CPU. Speed correction uses the selected backend for its SIFT-based visual validation.
+### Output
 
-FFmpeg decoding is a separate choice. Hardware decode is used only when the user enabled **Hardware Acceleration** with a valid method; otherwise analysis stays on software decode. A selected backend is never silently replaced during a job.
+`InitialDelayMs` is always 0. A leading offset of 40 ms or more becomes a head operation, and an end mismatch of 40 ms or more becomes a tail operation. The map, whether automatic or edited by hand in the EditMap editor, then drives the audio render, the subtitle timeline edit and the chapter mapping.
 
-### Why an audio format is required
+## Speed correction
 
-When Language audio is imported, Deep analysis requires an audio format and a scope of `Lang` or `All` for the complete batch. The requirement is decided from the configuration before the batch starts, and every Language track is rendered, including constant-delay episodes with zero operations.
+Speed correction applies a **known** playback ratio. The user selects it from the Speed correction list in the wizard, which offers the twelve directional conversions between 23.976, 24, 25 and 29.97 fps. The CLI accepts any positive decimal or `a/b` fraction through `--stretch-factor`. The ratio always comes from that choice; RemuxForge never derives it from frame-rate metadata, because VFR, bobbed video and soft telecine can report different rates for material that plays at the same speed.
 
-Speed correction carries the same requirement, for the same reason. Both are timeline corrections that reach the audio samples. See [Remux Synchronization](Remux-Synchronization#audio-format-requirement).
+With the ratio fixed, Speed correction finds the offset:
 
-## Speed correction: known ratio and visual offset
+1. The geometry bootstrap runs.
+2. Frames are sampled once per second, from the first 5 minutes of the source and the first 6¼ minutes of the language file.
+3. SIFT matches every source sample against every language sample. Each accepted pair gives an offset under the requested ratio.
+4. The offsets are clustered in 250 ms bins. The winning cluster needs at least five distinct source anchors and five distinct language anchors, spread over enough of the sampled time.
+5. Its median is the delay.
 
-Speed correction never infers a playback ratio from CFR/VFR metadata, nominal frame rates, `default_duration`, audio or container duration. The ratio is selected explicitly by the user.
+When Deep Analysis is enabled, the ratio goes to Deep Analysis as its stretch factor instead. When Speed correction succeeds, it supplies the delay, so FrameSync is skipped.
 
-The UI offers the six directional conversions between 23.976, 25 and 29.97 fps. The CLI remains more general and accepts any positive decimal or fractional `--stretch-factor`.
+The ratio is rendered onto the imported language audio as an FFmpeg `atempo` chain. One `atempo` stage covers 0.5 to 2.0, so larger changes are expressed as several stages whose product is the required tempo. A ratio within 0.0001 of 1.0 is the identity and produces no filter. Subtitles receive the same ratio through `mkvmerge --sync`. The video stream is copied unchanged.
 
-Once the ratio is known, the shared geometry bootstrap runs first, then the CPU or Vulkan SIFT matcher compares time-sampled frames using their real PTS. The service validates that the requested scale has sufficient visual support and resolves the constant offset; it does not compare alternative ratios.
+## Audio processing
 
-### How the factor is applied
+### The plan
 
-The resolved ratio is converted into an FFmpeg `atempo` chain and rendered onto the imported Language audio tracks. A single `atempo` stage accepts a multiplier between **0.5 and 2.0**, so ratios outside that range are expressed as a chain of stages whose product is the required value. A ratio within `0.0001` of 1.0 is treated as identity and produces no filter. The video is not re-encoded.
+Before anything is encoded, a plan is built for every audio track. The preview, the dry run and the real render all use the same planner. A track is rendered when any of these apply, in this order:
 
-This is why speed correction requires an audio format and a scope of `Lang` or `All` when Language audio is imported: the correction is a render, not a container-level flag.
+1. **Source fill has work** on it.
+2. It is an imported language track and the EditMap has operations.
+3. It is an imported language track and needs a stretch, a residual audio offset, or the mandatory conversion that Speed correction and Deep Analysis require.
+4. The generic conversion selected with **Process audio** (Lang only or All) and the target format calls for it.
 
-### Why the ratio is explicit
+The detail panel's `AUDIO PROCESSING` section shows the outcome for each track, for example `codec conversion`, `deep edit-map`, `mandatory Speed/Deep conversion`, `audio stretch materialized: factor F, ratio R, FFmpeg tempo T`, `already compatible with configured audio processing` or `source-fill configured, no fill above threshold`.
 
-Nominal frame rates do not establish playback speed reliably: VFR, bobbed video and soft telecine can expose different rates without requiring temporal stretching. Requiring an explicit direction avoids turning metadata differences into destructive audio changes.
+### Track origin
 
-## Audio processing: the order of operations
+The plan records where each audio track starts relative to the video of its own file. A track copied directly keeps that origin through `mkvmerge`. A rendered track would otherwise start at zero, so RemuxForge writes the origin into the audio itself:
 
-The order matters because peak normalization measures a signal that later steps would otherwise change.
+- On a plain render, a positive origin becomes leading silence (`adelay`) and a negative origin becomes a trim. Both are scaled by the stretch.
+- On EditMap and source-fill renders, the gap before the first sample is a silence segment. Cuts are applied in the same native time domain, so a cut at the head removes that gap first and then decoded samples.
 
-### Per-track planning
+The effective delay (sync offset + batch delay + per-episode delay) is applied by `mkvmerge --sync` at mux time. A start fill or a stretched source-fill render applies it inside the render instead.
 
-Before any encoding, a plan is built for every audio track. The plan decides whether a track needs a render at all, and the reason appears verbatim in the detail panel's `AUDIO PROCESSING` section: a track already in the target format reports `already compatible with configured audio processing`, one excluded by the scope reports `outside generic audio scope`, and one with nothing to do reports `no render`.
+### Filters and order
 
-The mandatory cases override the scope: a Deep analysis edit map or an active source fill forces a render regardless of whether a generic conversion was requested.
+Every render ends with a common post-filter:
 
-The plan also records each audio track's initial timestamp relative to the video timeline of the same file. A direct, unprocessed track keeps that timestamp through mkvmerge. When FFmpeg must render the track, RemuxForge materializes a positive origin as leading silence or a negative origin as a trim, because FFmpeg otherwise rebases decoded audio to zero. This per-track origin is composed with stretch, the Deep analysis edit map and the effective Frame-sync/manual delay; it is not substituted for any of them. A head cut consumes the native leading gap first and then continues into decoded samples, so the delay is neither lost nor applied twice.
+- `aformat=sample_fmts=flt` sets a float working format;
+- for AC-3, sample rate and channel layout are pinned to values the encoder accepts;
+- **Fixed gain** adds `volume=<gain>dB`;
+- **24-bit to 16-bit** adds `aresample=resampler=soxr:precision=28:dither_method=shibata:osf=s16`.
 
-### The post-filter
+With **Peak normalization**, the render takes two passes:
 
-Every render starts from a common filter chain:
+1. The edit, fill and stretch work is rendered to a temporary 32-bit float WAV, without dither.
+2. `ffmpeg -af astats=metadata=0:reset=0` measures `Overall.Peak_level`. The gain is `target - peak`, and it is logged.
+3. The final encode applies `volume=<gain>dB` and then, when 24-bit to 16-bit is on, the soxr dither as the very last step.
 
-- `aformat=sample_fmts=flt` normalises the internal working format to float.
-- For AC-3, sample rate and channel layout are pinned to values the encoder accepts, resolved from the track's channel count.
-- When **Fixed gain** is selected, `volume=<gain>dB` applies it, before any dither.
-- When **24bit to 16bit** is on, `aresample=resampler=soxr:precision=28:dither_method=shibata:osf=s16` performs the reduction.
-
-### Where the downsample happens, and why
-
-Without peak normalization, the dither is part of the single render pass that produces the output.
-
-With peak normalization, the chain becomes two passes, and **the downsample is moved into the first pass**:
-
-1. Render to a temporary PCM file, with the dither applied.
-2. Measure the peak on that temporary file.
-3. Encode from the temporary file to the final format, applying the gain.
-
-The dither shapes the noise floor and alters the peak. Measuring before it would target a level that the finished file does not have, so the measurement is taken on a signal that already includes it.
-
-### Measuring the peak
-
-The temporary file is analysed with `ffmpeg -af astats=metadata=0:reset=0 -f null -`, and `Overall.Peak_level` is read from the output. The applied gain is `target_dB - measured_peak_dB`, and both values appear in the log.
-
-Peak level is a sample maximum across the whole track. There is no dynamics processing and no LUFS target.
-
-### Deep analysis edit maps
-
-When an edit map is present, the same two-pass structure applies, with the edit map rendered into the temporary file first. The peak is therefore measured on the assembled timeline, after cuts and inserts, rather than on the original track.
+The peak is therefore measured on the finished timeline, including cuts, inserts and fills, and the dither shapes the signal at its final level. The level control is a sample-peak target.
 
 ### Source fill
 
-Source fill concatenates a segment of the source track onto the imported track, and the two arrive with independent levels.
+**Fill gaps with Source audio** builds the language track as one concatenation, taking the Source file as input 0 and the language file as input 1:
 
-With peak normalization off, the concatenation is a single operation.
+1. **Start**: when the effective audio delay exceeds the threshold, the first part comes from the Source.
+2. **Language segments** follow between the EditMap operations.
+3. **Inserted silences**: each `INSERT_SILENCE` longer than the threshold takes the matching Source interval, at that operation's gain. Head and tail inserts follow the **Start** and **End** switches; body inserts follow **Inserted silences**.
+4. **End**: when the Source video runs longer than the rendered language timeline by more than the threshold, the last part comes from the Source.
 
-With it on, both tracks are **normalised before they are joined**:
-
-1. Render the source track and the language track to separate temporary files.
-2. Measure each peak independently and compute a gain for each.
-3. Apply the two gains, then concatenate.
-
-This is what removes the level step across the splice. A single gain computed on the joined file would take its peak from whichever half is louder, and leave the difference between the two halves in place.
-
-For the plain case where the concatenation happens first, the peak is still measured after it, so the target applies to the finished track rather than to one of its parts.
-
-### When nothing happens
-
-A source fill that is configured but never triggers, because no gap exceeded the threshold, reports `source-fill configured, no fill above threshold`. The track is then handled as an ordinary conversion, or skipped entirely if no conversion was requested.
+The **Fill volume** (-12 to +12 dB) applies to the start and end fill, and is written into each filled insert when the EditMap is created, where the EditMap editor can change it per operation. The Source track is the audio track in the selected language with the highest bitrate. With peak normalization, the whole concatenation is measured once and one gain is applied, so the result reaches the target as a single track.
 
 ## Subtitle canvas rewrite
 
-Imported subtitles carry their own coordinate space. When the donor's geometry differs from the output's, the coordinates have to be rewritten rather than the video rescaled.
+**Adapt subtitle canvas** rewrites imported subtitle coordinates so they fit the Source picture. The transform is built from the geometry that FrameSync or Deep Analysis measured: the canvas sizes, the crop (manual, then detected black borders), and the bootstrap's scale and translation. The option is available with **Automatic sync** and **Edit alignment**, which measure that geometry. When the two canvases already line up, the track is left as it is.
 
-### Where the geometry comes from
+Each imported PGS, ASS/SSA or VobSub track is processed on its own:
 
-The transform is built from the geometry **Frame-sync or Deep analysis already produced**, including any manual analysis crop. No separate ffmpeg geometry probe is run. With neither analysis enabled there is no transform to build, so the option is ignored with a warning.
+1. Its input is the output of the Deep Analysis subtitle timeline edit when there is one, otherwise the track extracted from the language file. Timeline edits therefore always come first.
+2. The format-specific rewriter writes a new standalone file.
+3. The file is validated and only then replaces the track in the merge.
 
-The transform is validated before use: if either active area has a non-positive dimension the rewrite is skipped.
-
-### Per-track processing
-
-Each supported track is processed independently:
-
-1. If an earlier step already produced a temporary file for that track, most importantly the **Deep analysis subtitle timeline edit**, the rewrite starts from that file rather than from the original. Timeline edits therefore always precede canvas rewriting.
-2. Otherwise the single track is extracted from the language file. The original container is never modified.
-3. The format-specific rewriter produces a standalone, muxable file.
-4. The output is **validated before it replaces the track**. Only then does the merge use it.
-
-A failure at any step leaves the untransformed track in place and logs a warning. This is why the log matters here: a successful rewrite and a warned fallback produce the same output file list.
-
-### What each format rewrites
+If any step fails, the merge keeps the previous version of the track and the log records a warning.
 
 | Format | Rewritten |
 |---|---|
-| **PGS / SUP** | PCS canvas size, object coordinates, object crop fields, WDS windows, and the ODS bitmap objects when scaling is required |
-| **ASS / SSA** | `PlayResX`, `PlayResY`, optional layout resolution, style margins, style scale fields, `\pos`, `\org`, `\move`, rectangular and vector clips, drawing paths, and selected size-related override tags |
-| **VobSub (IDX/SUB)** | IDX `size`, `org`, `scale`, `align`, timestamp/filepos entries, SPU `SET_DAREA`, `SET_DSPXA`, and the 2-bit RLE bitmap data when scaling is required |
+| **PGS / SUP** | PCS canvas, object positions and crop fields, WDS windows; when scaling is needed, the ODS bitmaps |
+| **ASS / SSA** | `PlayResX`/`PlayResY` (set to the Source display size), existing layout resolution, style font size, scale, spacing, margins, outline and shadow, and the tags `\pos`, `\org`, `\move`, `\clip`/`\iclip`, drawings and size-related overrides |
+| **VobSub (IDX/SUB)** | IDX `size`, `org`, `scale`, `align` and file positions; SPU `SET_DAREA`; when scaling is needed, the 2-bit RLE bitmaps |
 
-**PGS.** When the active areas differ in size the object bitmaps are decoded, scaled and re-encoded with palette indices preserved; no RGBA antialiasing or palette quantization is used, because either would alter the colours the original palette defines. If a display-set would overflow the output canvas but its bounding box fits, that display-set alone is clamped. If a bounding box is genuinely larger than the canvas, the track is left unchanged.
+Bitmaps are scaled in palette-index space: nearest neighbor when enlarging, a majority vote when reducing. The original palette and colors are kept exactly. A PGS display set that would overflow the output canvas is shifted by the smallest amount that fits. Missing ASS `PlayRes` falls back to the language display size. `ScaledBorderAndShadow` is honored, and treated as on when absent. A track that the transform cannot represent exactly is kept in its original form as a whole. Examples are ASS rotation or shear under non-uniform scaling, a PGS object larger than the canvas, and unusual VobSub SPU commands.
 
-**ASS/SSA.** The rewrite happens in script space rather than raw pixel space. Missing `PlayResX`/`PlayResY` falls back to the analysed display size and is reported. `ScaledBorderAndShadow` is honoured, defaulting to modern libass behaviour when absent. Non-uniform scaling combined with rotation or shear override tags is treated as unsafe and skipped: a coordinate rewrite cannot express the intended affine transform.
+## Subtitle timeline edits
 
-**VobSub.** The `.idx` is the primary file and the `.sub` sidecar is kept in step. Each SUB block is rewritten according to the IDX file positions, and filepos entries are updated afterwards. When scaling is required, DVD SPU top and bottom fields are decoded, scaled as 2-bit indexed bitmap data and re-encoded. Unsupported SPU commands or an invalid PES size update leave the track unchanged.
+When Deep Analysis applies an EditMap with operations, imported SRT, ASS/SSA, PGS and VobSub subtitles are re-timed to match:
 
-## Metadata: how the pipeline is evaluated
+- A cut removes the cues inside it and moves later cues back. A cue that crosses a cut is trimmed to the junction.
+- An insert moves later cues forward and extends a cue that spans it.
+- PGS display sets and VobSub entries are moved as whole units.
 
-Metadata analysis is a simulation over an in-memory model, which is what makes the preview exact.
+Each result is validated with an ffmpeg demux. A track left without cues is dropped from the merge. Stretch and subtitle delay are then applied by `mkvmerge --sync`.
 
-### The snapshot model
+## Copy chapters from Lang
 
-Every scanned file carries two models: the **original**, built from MediaInfo at scan time and never modified, and the **current**, which the rules operate on.
+**Copy chapters from Lang** replaces the Source chapters with the language file's chapters, moved onto the output timeline with the same timing as the imported subtitles:
 
-Each analysis run **starts by cloning the original over the current**. This is what makes repeated analysis deterministic: re-running `F6` after editing a rule produces the same result as running it on a freshly scanned file, with no accumulated state from the previous run.
+1. Chapters are read from the default edition. Ordered chapters stop the file with an error.
+2. If Deep Analysis applied an EditMap, cuts move later chapters back, and a chapter inside a cut moves to the cut point. Inserts move later chapters forward.
+3. The time is then `round(t × stretch) + subtitle delay`, which is the same model `mkvmerge --sync` uses.
+4. Chapters past the end of the Source are dropped, and end times are clamped. Chapters mapped before zero collapse onto zero; the one in progress at the start is kept. A chapter moved onto a cut point is kept when no other chapter starts there.
 
-Rules then execute in order, each seeing the state the previous ones left. This is the cumulative behaviour described in [Metadata Presets](Metadata-Presets#rule-order), and it is why:
+The result is muxed as chapter XML and the Source chapters are left out. The log reports how many chapters were copied, moved to a junction, or dropped.
 
-- a token without a prefix reads the **current** value, as modified so far;
-- `[original.*]` reads the untouched snapshot, regardless of what earlier rules did.
+## Remux presets
 
-Disabled rules are skipped without evaluating their conditions.
+A remux preset stores the reusable part of a configuration:
+
+- the mux type (**Simple mux**, **Automatic sync** or **Edit alignment**);
+- the matching rules;
+- the track rules (languages to import, codecs, Source tracks to keep, subtitle-only and audio-only);
+- the synchronization settings: speed factor, delays and analysis crops;
+- subtitle canvas and chapter options;
+- audio processing and source fill;
+- the encoding profile name.
+
+Folders, the overwrite choice, and per-file track selections stay with the current job. Presets are saved in `appsettings.json` in the configuration folder. Names are unique, ignoring case. Saves and deletions are written to disk atomically, and the previous list is restored if writing fails.
+
+Loading a preset asks for confirmation and keeps the current job's folders and output policy. It then re-applies the mux type, which resets the settings that do not fit that type: manual delays for the two analysis types, and crop, canvas and speed for Simple mux. Track selection returns to **By rules**. **Advanced batch selection** groups tracks across every pair by side, type, language, codec, channels, flags and title, and turns the chosen groups into explicit per-pair track IDs. Those IDs belong to the files at hand, so presets are saved from the rule-based mode.
+
+## Metadata pipeline
+
+### Snapshot and evaluation
+
+Each scanned file has two models. The **original** is built from MediaInfo, plus tags, attachments and chapters read with MKVToolNix. The **current** model is the one the rules change. Every analysis starts by copying the original over the current, so re-running analysis after editing a rule gives the same result as running it on a freshly scanned file.
+
+Rules run in order, and each rule sees what the earlier ones left. A token without a prefix reads the current value; `[original.*]` reads the snapshot; `mi.*` reads raw MediaInfo fields. Disabled rules are skipped before their conditions are evaluated. When a rule fails on a file, that file is marked as an error and the other files carry on.
 
 ### Change records
 
-Each operation records a **change** with its before value, after value, the rule that produced it, and whether it requires a remux. The change list is the preview: the colour-coded diff and the hover-to-see-the-rule tooltip are both reading it.
+Every effective change records its before value, its after value, the rule that made it, and whether it needs a remux. Changes that leave a value as it was are skipped. The change list is the preview. Removed tracks are kept in a separate list, so later rules, group comparisons and tag targets skip them.
 
-Removed tracks are collected separately, so later rules do not operate on a track that an earlier rule has already dropped.
+### Execution modes
 
-### Execution mode
+After the rules have run, the execution mode follows from the changes:
 
-After all rules have run, the execution mode is derived from the accumulated change list:
+| Changes | Mode |
+|---|---|
+| None | `NoOp` |
+| Any change that needs a remux: track removal or a track position | `MkvMerge`: remux first, then `mkvpropedit` on the result |
+| Header-only changes, output to a separate folder | `CopyPropEdit`: copy the file, then `mkvpropedit` the copy |
+| Header-only changes, overwrite in place | `PropEdit` |
 
-- If there are no changes: `NoOp`.
-- If **any** change is marked as requiring a remux: `MkvMerge`. Track removal and track position changes always are, and so are individual fields flagged in the field registry as not expressible through header edits.
-- Otherwise: `CopyPropEdit` when the output policy writes to a separate folder, `PropEdit` when it overwrites in place.
-
-A single remux-requiring change therefore promotes the whole file, which is why one `Remove track` rule changes the cost of a batch so sharply.
+When a remux overwrites the original, it writes a temporary file and replaces the original only after every step has succeeded. Track selectors and UIDs are remapped onto the remuxed file before `mkvpropedit` runs. Field edits, tags, attachments and chapters are all header edits.
 
 ### Track positions
 
-A position request is stored per track, keyed by the track's original selector, and the order of that type is rebuilt after every request: requested positions first, a position beyond the track count at the end, every other track in its original order in the slots left. Rebuilding from the original order, rather than shifting the current one, is what makes the result independent of the order in which rules place tracks. Two requests for the same slot are an error rather than a tie-break, because either choice would silently depend on rule order. The final order is passed to `mkvmerge --track-order`.
+A position request is keyed by the track's original selector (such as `track:a1`), so it always refers to the same track however others have moved. After every request, the order of that track type is rebuilt from the original order:
+
+1. requested positions first;
+2. positions beyond the track count at the end, in request order;
+3. every other track in the remaining slots, in its original order.
+
+Because the order is rebuilt from the original every time, the result is the same in whatever order the rules place tracks. Two requests for the same slot are reported as an error. A changed order is passed to `mkvmerge --track-order`.
 
 ### Chapter edits
 
-Chapters are read with `mkvextract chapters` as XML, and a manual edit is applied to that XML instead of being rebuilt from the edited list. Each chapter is matched by its `ChapterUID`: only the start time and the first display name of a changed chapter are rewritten, deleted atoms are removed with their children, and new atoms are appended to their edition. Everything the editor does not show survives this way: other displays, flags, end times, edition flags and the nanosecond precision of untouched starts. The result is written with `mkvpropedit --chapters`, or `--chapters ""` when no chapter is left.
+Chapters are edited in the manual editor. At execution, RemuxForge re-reads the chapter XML from the file being written and applies the edit to that XML, matching each chapter by its `ChapterUID`:
 
-### Why the analysis goes stale
+- Only the start time and the first display name of a changed chapter are rewritten.
+- Deleted atoms are removed together with their children.
+- New atoms are added at the top level of their edition.
+- Siblings are re-sorted by start time, except in ordered editions.
 
-The execution mode depends on the output policy, and the change list depends on the preset and the input set. Changing any of them invalidates the computed result, so every analysed record is marked `Stale` rather than left showing a preview that no longer corresponds to the settings.
+Everything the editor does not show is kept: other displays, flags, end times, edition flags, and the nanosecond precision of untouched starts. The result is written with `mkvpropedit --chapters`, or with `--chapters ""` when no chapter is left.
+
+### Stale results
+
+Any change to the preset or to the runtime options (source, output folder, output policy and so on) marks every analyzed record as `Stale`, so a preview always matches the current settings.
+
+## AI preset generation
+
+The Metadata AI wizard asks an OpenAI model to write a metadata preset for the loaded files. It uses the OpenAI Responses API, either with a ChatGPT account (sign-in with PKCE through a loopback redirect) or with an API key. The list of models comes from the account. Credential storage and the consent dialog are described in [Settings](Settings#ai).
+
+### What the model receives
+
+- **Instructions**, generated from the code's own registries: the preset schema, every operation and operator, the template functions, the field catalog with its editable, clearable and remux flags and allowed values, the tag catalog, and examples.
+- **The request** together with an overview of the files: the file count, track counts per type, and the most frequent values (up to 15) of each primary field, plus tag names. The overview is built from each file's original snapshot.
+- **Answers to its own queries.** Through the `query_files` tool, the model reads rows or distinct values of any visible field (paths included) and tags, filtered with the same conditions a preset uses. Each query returns up to 200 rows.
+
+Only metadata leaves the machine. Requests are sent with `store: false`.
+
+### The loop
+
+Each round sends the full conversation, including the model's earlier reasoning items, and runs every tool call it returns:
+
+1. `query_files` answers with data.
+2. `submit_preset` loads the JSON through the same loader and validation used for presets on disk. A valid preset ends the loop. An invalid one returns its errors, and the model corrects them in the next round.
+3. A reply with no tool call is answered with a reminder to submit a preset.
+
+The loop runs for up to 20 rounds by default (configurable from 1 to 50). The wizard then previews the preset by analyzing fresh copies of every record, and the user saves it, applies it, or both.
+
+## Vision backend
+
+**Settings ▸ Advanced settings ▸ Vision backend** selects **CPU** or **Vulkan** for visual compute:
+
+| Work | Backend |
+|---|---|
+| SIFT feature matching and RANSAC in the geometry bootstrap | Selected backend (OpenCV on CPU, or the RemuxForge Vulkan pipelines) |
+| Deep Analysis dHash extraction, duration scans and coverage anchoring | Selected backend |
+| Speed correction SIFT matrix | Selected backend |
+| FrameSync checkpoint and search windows, Deep viewport calibration | CPU |
+
+Selecting Vulkan runs a probe that creates a device and the SIFT pipeline, and the dialog shows the device name. A job uses exactly the backend that is configured: an unavailable backend stops the analysis with an error. The Vulkan shaders are compiled at build time, and each one is checked against its manifest hash when it is loaded (see [Development](Development)).
+
+## Hardware acceleration
+
+**Hardware acceleration** in Advanced settings applies to FFmpeg **decoding** during analysis. Turning it on probes `ffmpeg -hwaccels` and test-initializes each method, and offers the working ones as **Hardware backend**. The selected method is passed as `-hwaccel <method>`.
+
+Single-frame and segment extraction retry in software when a hardware decode fails, and log the fallback once. The full-length signal decodes used by Deep Analysis and FrameSync run with the configured method throughout. Encoding settings are separate: they come from the encoding profile.
 
 ## Next
 
-- [Split Mode](Split-Mode) · [Remux Synchronization](Remux-Synchronization) · [Metadata Presets](Metadata-Presets)
-- [Settings Reference](Settings-Reference#advanced-settings): the parameters named above
-- [Development](Development): project layout, for reading the source
+- [Home](Home)
+- [Troubleshooting](Troubleshooting)
+- [Development](Development)
+- [CLI](CLI)

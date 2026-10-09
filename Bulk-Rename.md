@@ -1,182 +1,194 @@
-# Bulk Rename
+# Advanced rename
 
-Bulk Rename renames **files on disk**. It does not open the MKV files and does not change track titles or tags. For that reason it is a separate window with its own **Rename** button rather than part of the analyse/apply flow.
+**Advanced rename** (`F11`, toolbar **Rename**) renames the scanned files on disk with a stack of rename methods, previewing every new name before anything is renamed. It works on the file list of the [Metadata workspace](Metadata-Workspace): set **Input:**, run **Scan input** (`F5`), then press `F11`. With an empty list, `F11` opens the input picker.
 
-It lives inside Metadata mode because that mode already has a scanned file list to work from.
+![Advanced rename](images/bulk-rename.png)
 
-For recipes, see the [bulk rename section](Examples-Metadata#bulk-rename-recipes) of the metadata examples.
+## Workflow
 
-## Opening it
+1. Choose a method in **Method:** and fill in its parameters. The preview already shows the method applied after the ones in the stack.
+2. Press **Add** to append it to the stack under **Methods ({0}):**.
+3. Repeat for further methods. Each method works on the name produced by the previous one.
+4. Read the preview: **Original name** and **New name** for every file, and the status line.
+5. Press **Rename**.
 
-1. Switch to **Metadata** mode.
-2. Set the input path and press **`F5`** to scan.
-3. Press **`F11`** (or Actions ▸ Advanced rename).
+When the rename completes, the dialog closes and the workspace scans the input again, so the list shows the new names. **Cancel** closes the dialog without renaming.
 
-A scan is required. Without one you get `No scanned Metadata files: select input and run scan before renaming`.
+## Method stack
 
-![Advanced Rename](images/rename-dialog.png)
+Each entry of the stack shows a summary of the method, such as `Replace: . ->  ` or `Add: "Bleach - " at 0`, and the buttons **Move up**, **Move down**, **Duplicate** and **Remove**. The order matters: each method transforms the result of the one above it.
 
-## The workflow
-
-1. Pick a **Method** from the dropdown and fill in its parameters.
-2. Press **Add**. It joins the method stack, and the preview updates immediately.
-3. Add more methods as needed. They apply in stack order.
-4. **Read the preview table**, Original name next to New name, for every file.
-5. Check the status line: `N files, M changed` plus `X conflicts` and `Y errors` when there are any.
-6. Press **Rename**.
-
-Afterwards the metadata scan refreshes automatically, so the file list reflects the new names.
-
-**Nothing happens until you press Rename.** Building a stack and previewing is free. Build it, look at it, adjust it.
-
-## The method stack
-
-Methods are **cumulative**: each one operates on the name the previous one produced. This is what makes non-trivial cleanups possible. Strip a release tag, then collapse the dots into spaces, then title-case the result.
-
-Each entry in the stack has `^` / `v` to reorder and `x` to remove. Order matters: removing `[Group]` before you replace `.` with ` ` is not the same as doing it after.
-
-The **Rename** button is disabled while the stack is empty or the preview has a problem.
+**Rename** applies the methods in the stack and is enabled when the stack has at least one method, at least one name changes, and the preview has no conflicts or errors.
 
 ## Methods
 
 ### Replace
 
-Find and replace text.
+Replaces text in the full file name, extension included.
 
-| Field | Notes |
+| Parameter | Use |
 |---|---|
-| **Search** | text or regex to find |
-| **Replace** | what to put in its place. Empty deletes the match |
-| **Case sensitive** | off by default |
-| **Use regex** | treat Search as a regular expression |
-
-**Replace works on the whole filename, extension included.** It is the only method that does. Searching for `.` with regex off will therefore also hit the dot before `mkv`. Use Remove, or a regex anchored away from the end, to leave the extension separator intact.
-
-With **Use regex** on, the Replace field supports capture group references (`$1`, `$2`). An invalid pattern shows `Invalid regex: ...` and the method is not applied.
+| **Search:** | Text or regular expression to find. |
+| **Replace:** | Replacement text. Empty deletes the match. With **Use regex**, `$1`, `$2` insert the captured groups. |
+| **Case sensitive** | Matches upper and lower case exactly. Off by default. |
+| **Use regex** | Reads **Search:** as a regular expression. An invalid pattern shows "Invalid regex: {0}" above the parameters. |
 
 ### Add
 
-Insert text at a position.
+Inserts text into the name, with the extension kept as it is.
 
-| Field | Notes |
+| Parameter | Use |
 |---|---|
-| **Text** | what to insert |
-| **Position** | 0-based character index |
-| **From end** | count the position from the end instead of the start |
-
-Operates on the **name only**: the extension is left alone. Position `0` prepends; a position beyond the end of the name appends.
+| **Text:** | Text to insert. |
+| **Position:** | Character index, from 0. A position past the end appends. |
+| **From end** | Counts the position from the end of the name. |
 
 ### Remove
 
-Delete characters, either by position or by pattern. **Mode** switches between the two.
+Deletes part of the name, with the extension kept as it is. **Mode:** chooses **By position** or **By pattern**.
 
-**By position:**
-
-| Field | Notes |
+| Parameter | Use |
 |---|---|
-| **Start** | 0-based index to start at |
-| **Count** | how many characters to remove |
-| **From end** | measure from the end of the name |
-
-**By pattern:**
-
-| Field | Notes |
-|---|---|
-| **Pattern** | text or regex to delete |
-| **Case sensitive** | off by default |
-| **Use regex** | treat Pattern as a regular expression |
-
-Operates on the **name only**. Out-of-range positions are clamped rather than erroring, and a range entirely past the end of the name leaves the file unchanged.
-
-Remove-by-pattern with regex is the usual method for stripping release tags: `\[[^\]]*\]` deletes every bracketed group.
+| **Start:** | By position: first character to delete, from 0. |
+| **Count:** | By position: number of characters to delete. |
+| **From end** | By position: counts **Start:** from the end of the name. |
+| **Pattern:** | By pattern: text or regular expression to delete everywhere in the name. |
+| **Case sensitive** | By pattern: matches case exactly. |
+| **Use regex** | By pattern: reads **Pattern:** as a regular expression. |
 
 ### New Case
 
-Change capitalisation.
+Changes capitalization.
 
-| Field | Options |
+| Parameter | Options |
 |---|---|
-| **Mode** | `lowercase`, `UPPERCASE`, `Title Case` |
-| **Scope** | `Name only`, `Extension only`, `Full name` |
+| **Mode:** | **lowercase**, **UPPERCASE**, **Title Case** |
+| **Scope:** | **Name only**, **Extension only**, **Full name** |
 
-`Title Case` lowercases the value first and then capitalises each word, so `BLEACH.S12E08` becomes `Bleach.S12E08`.
+**Title Case** lowercases the text and then capitalizes the first letter of each word. Letters after a digit stay lowercase, so `BLEACH.S12E08` becomes `Bleach.S12e08`.
 
 ### New Name
 
-Rebuild the filename from scratch using a tag pattern. Default: `<Name>.<Ext>`.
+Builds the name from a pattern. The default pattern `<Name>.<Ext>` reproduces the current name.
 
 | Tag | Value |
 |---|---|
-| `<Name>` | original name without extension |
-| `<Ext>` | original extension without the dot |
-| `<Folder>` | parent folder name |
-| `<Inc:start:step:pad>` | incrementing counter |
-| `<Date:format>` | file's last-modified date, using a .NET format string |
-| `<Rand:min:max>` | random integer in the range, inclusive |
+| `<Name>` | Current name without extension. |
+| `<Ext>` | Extension without the dot. |
+| `<Folder>` | Name of the folder containing the file. |
+| `<Inc:start:step:pad>` | Counter: starts at `start`, adds `step` per file, pads with zeros to `pad` digits. Defaults: 1, 1, 1. |
+| `<Date:format>` | Last modified date of the file, in a .NET date format such as `yyyy-MM-dd`. |
+| `<Rand:min:max>` | Random number between `min` and `max`, inclusive. Defaults: 0 and 100. |
 
-The dialog's hint only lists the first three, but all six work.
-
-`<Inc:...>` takes up to three parameters, all optional, defaulting to start `1`, step `1`, pad `1`:
-
-| Pattern | Result |
+| Pattern | Gives |
 |---|---|
-| `<Inc:1:1:2>` | `01`, `02`, `03`, … |
-| `<Inc:214:1:3>` | `214`, `215`, `216`, … |
-| `<Inc:1:2:2>` | `01`, `03`, `05`, … |
+| `<Inc:1:1:2>` | `01`, `02`, `03` ... |
+| `<Inc:214:1:3>` | `214`, `215`, `216` ... |
+| `<Inc:1:2:2>` | `01`, `03`, `05` ... |
 
-So renumbering a folder to continue an existing season:
-
-```text
-Bleach.S12E<Inc:214:1:3>.<Ext>
-```
-
-`<Date:yyyy-MM-dd>` gives `2026-07-30`; any .NET date format string works, and an invalid one is left in place literally so you can see what went wrong.
-
-Numbering follows the order of the scanned file list. Check the preview before renaming: if the list order is wrong, the numbering will be too.
+The counter follows the order of the scanned file list, as shown in the preview.
 
 ### Trim
 
-Strip leading and/or trailing characters.
+Removes characters from the ends.
 
-| Field | Notes |
+| Parameter | Use |
 |---|---|
-| **Chars** | the set of characters to trim, default a single space |
-| **Location** | `Start`, `End`, `Both` |
-| **Scope** | `Name only`, `Extension only`, `Full name` |
+| **Chars:** | Set of characters to remove, a single space by default. ` -_.` removes any mix of spaces, hyphens, underscores and dots. |
+| **Location:** | **Start**, **End** or **Both**. |
+| **Scope:** | **Name only**, **Extension only** or **Full name**. |
 
-Chars is a **character set**, not a string: ` -_.` trims any mixture of spaces, hyphens, underscores and dots from the ends. This is typically used after a Remove has left a dangling separator.
+## Preview and status line
 
-## The preview and its status line
+Every scanned file appears with its **Original name** and **New name**. Changed rows are highlighted, and rows with a conflict or an error are marked; hovering a new name shows its error.
 
-The preview table shows every scanned file with its Original name and its New name. Unchanged files show identical values.
-
-The status line summarises:
-
-```text
-24 files, 22 changed, 2 conflicts
-```
+The status line reads `{0} files, {1} changed`, followed by the number of conflicts and errors when there are any:
 
 | Part | Meaning |
 |---|---|
-| `N files` | how many are in the list |
-| `M changed` | how many the stack actually renames |
-| `X conflicts` | two or more files would end up with the same name in the same folder |
-| `Y errors` | a name is invalid: illegal characters, or empty |
+| files | Files in the list. |
+| changed | Files whose name changes. |
+| conflicts | Two or more files of the same folder would get the same name. |
+| errors | The new name is empty, contains characters the file system does not accept, or matches a file already on disk. |
 
-**Conflicts and errors block the rename.** They are not warnings you can push past, because either would mean losing a file. Conflicts are compared per folder, so identical names in different directories are fine.
+A conflict usually means the stack removed what told the files apart, such as the episode number. Add `<Inc:...>` or `<Name>` to the pattern, or narrow the method.
 
-A conflict normally means the stack removed the part that distinguished the files: a Remove that deleted the episode number, or a New Name pattern containing neither `<Inc:...>` nor `<Name>`.
+## How renaming runs
 
-## Safety
+Renaming runs in two passes: every file is first moved to a temporary name, then to its final name. Files can therefore swap names within the same batch, for example renumbering `E01` to `E02` while `E02` becomes `E03`. When a file cannot be moved to its temporary name, the files already moved go back to their original names. Only the file names change; the content of the files stays as it is.
 
-- **There is no undo.** Renaming is immediate and RemuxForge does not record the previous names. If the stack is complex, keep a listing (`ls > names.txt`) before pressing Rename.
-- Conflicts and invalid names are refused, so you cannot overwrite one file with another through the preview.
-- An invalid regex disables that method rather than being applied partially.
-- Only file **names** change. Nothing inside the files is touched, so metadata, tracks and tags are untouched.
-- Under [Docker](Docker) the media mount must be writable. A read-only mount fails the rename.
+## Examples
+
+### Remove release tags
+
+`[SubGroup] Bleach - 366 [1080p][x265].mkv` becomes `Bleach - 366.mkv`.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | Remove | Mode **By pattern**, Pattern `\[[^\]]*\]`, **Use regex** on |
+| 2 | Trim | Chars ` -_`, Location **Both**, Scope **Name only** |
+
+The first method deletes every bracketed group; the second removes the separators left at the ends.
+
+### Dots to spaces
+
+`Bleach.S12E08.1080p.BluRay.mkv` becomes `Bleach S12E08 1080p BluRay.mkv`.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | Replace | Search `\.(?=.*\.)`, Replace ` ` (a space), **Use regex** on |
+
+Replace works on the full name, so the pattern matches only dots followed by another dot, and the dot before the extension stays.
+
+### Continue a season's numbering
+
+Four files that should become episodes 214 to 217.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | New Name | Pattern `Bleach.S12E<Inc:214:1:3>.<Ext>` |
+
+Check in the preview that the list order matches the episode order.
+
+### Uniform capitalization
+
+`BLEACH.S12E08.MKV` becomes `Bleach.S12e08.mkv`.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | New Case | Mode **Title Case**, Scope **Name only** |
+| 2 | New Case | Mode **lowercase**, Scope **Extension only** |
+
+### Series prefix
+
+`366.mkv` becomes `Bleach - 366.mkv`.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | Add | Text `Bleach - `, Position `0` |
+
+### Trailing text
+
+`Bleach - 366 - WEBRip.mkv` becomes `Bleach - 366.mkv`.
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | Remove | Mode **By pattern**, Pattern ` - WEBRip` |
+
+To delete a fixed number of characters at the end, use **By position** with **From end** on.
+
+### Zero-padding for Remux matching
+
+Remux mode pairs files by the episode numbers in their names, compared as text, so `S12E8` and `S12E08` are different episodes. Pad the single-digit episodes on one side:
+
+| # | Method | Settings |
+|---|---|---|
+| 1 | Replace | Search `E(\d)(?!\d)`, Replace `E0$1`, **Use regex** on |
+
+An `E` followed by a single digit becomes `E0` plus that digit. See [Remux wizard](Remux-Wizard#how-matching-works).
 
 ## Next
 
-- [Bulk rename recipes](Examples-Metadata#bulk-rename-recipes): worked examples
-- [Metadata Mode](Metadata-Mode): the mode this lives in
-- [Remux Mode](Remux-Mode#episode-matching): renaming to fix episode matching
+- [Metadata workspace](Metadata-Workspace): scanning the files to rename
+- [Metadata presets](Metadata-Presets): editing titles, languages and tags inside the files
+- [Remux wizard](Remux-Wizard#how-matching-works): how Remux pairs files by name

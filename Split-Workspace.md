@@ -23,7 +23,7 @@ Buttons at the bottom:
 |---|---|
 | **Continue to the file list** | Closes the review and shows the workspace, where you start the split. |
 | **Change configuration** | Reopens the wizard. |
-| **Close** | Appears when the source had no files with the given extensions, or the preparation stopped. |
+| **Close** | Appears when the source had no supported video files, or the preparation stopped. |
 
 ## The file list
 
@@ -90,10 +90,16 @@ After the split, each file shows **Done**, the log ends with **Split completed**
 
 | Element | Behavior |
 |---|---|
-| Video | Copied as it is; with **Frame exact (re-encodes)**, only the frames between a cut and the nearest keyframe are re-encoded, with the same codec settings as the source. |
+| Video | Copied as it is; with **Frame exact (re-encodes)**, only the frames next to a cut are re-encoded, with the same codec as the source and the **Re-encode quality** and **Re-encode speed** of the [wizard](Split-Wizard#cut-alignment). The result is always an MKV file. |
 | Frame timing | Preserved, variable frame rate included. |
 | Audio and subtitles | Cut to the same range as the video. |
 | Chapters | Each part keeps the chapters that fall inside it, with their names and languages. |
+
+## How the files are written
+
+Each output is written in a hidden `.remuxforge-split-…` folder next to its destination and moved to its final name only when it is complete and checked, so a stopped or failed split never leaves a half-written file under the final name. Next to the destination, keep free space for at least twice the size of the largest output: its pieces and the finished file sit there together until the move. A source that is not MKV also needs room in the temp folder for one temporary MKV copy, and **Frame exact** cuts of H.264, H.265 and MPEG-2 for a copy of the video track. Files are processed one at a time, so the space does not grow with the size of the batch.
+
+The outputs of a file are independent: when one fails, the others are still written, and at the end the log lists the outputs that failed. Before writing, RemuxForge checks that a source that is not MKV still gives the same frames as when it was analyzed; if it changed, its outputs fail and the file has to be analyzed again.
 
 ## Next
 

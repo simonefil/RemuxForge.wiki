@@ -52,11 +52,19 @@ The saved method no longer works with the current ffmpeg or driver: choose anoth
 
 ### No matched pairs
 
-The **Matching pattern** must find the same episode ID in Source and Lang names. `S01E05` and `S01E5` give different IDs: align the names with [Advanced rename](Bulk-Rename) or adjust the pattern ([examples](Codec-and-Language-Reference#episode-matching-patterns)). Check **Extensions** and **Include subfolders** too.
+The **Matching pattern** must find the same episode ID in Source and Lang names. `S01E05` and `S01E5` give different IDs: align the names with [Advanced rename](Bulk-Rename) or adjust the pattern ([examples](Codec-and-Language-Reference#episode-matching-patterns)). Check **Include subfolders** too, and that the files are MKV, MP4, AVI or M2TS.
+
+### `Several Source files for the same episode` or `Several files would write the same output`
+
+The same episode exists twice on one side, for example `ep01.mp4` and `ep01.mkv`, or two files would produce the same `.mkv`. Move or rename one of them; the log lists the files in conflict.
 
 ### Episodes skipped with `No matching tracks`, or a language missing in the result
 
 The Lang file has no track that fits the **Tracks** step. Open **Language MediaInfo** from the row menu and compare language and codec with **Languages to import** and **Audio codec** (`DTS` is the core, `DTS-HD MA` the lossless track). **FINAL RESULT** in the **Detail** panel shows what will be kept.
+
+### `Interlaced video in …`: FrameSync and Deep Analysis only work on progressive video
+
+Automatic sync and Edit alignment compare frames and refuse interlaced video. Use **Simple mux** with the delay set by hand. The same message with `cannot be read with MediaInfo` means MediaInfo failed on that file: check it in **Settings ▸ Tool paths**.
 
 ### Automatic sync fails
 
@@ -84,7 +92,19 @@ Turn on **Fill gaps with Source audio**. See [Remux synchronization](Remux-Synch
 
 ### The cut is a little before or after the requested point
 
-The keyframe alignment moved it to the nearest keyframe so the video is copied. **Frame exact (re-encodes)** cuts on the exact frame, for HEVC, H.264 and MPEG-2.
+The keyframe alignment moved it to the nearest keyframe so the video is copied. **Frame exact (re-encodes)** cuts on the exact frame, for the codecs listed in [Split wizard](Split-Wizard#cut-alignment). VC-1, other codecs and interlaced video can be cut only on keyframes.
+
+### `Batch processing REQUIRES the same video codec and the same scan type in all files`
+
+A source folder mixes codecs, or progressive and interlaced files. Split the files that differ from a separate folder, or one at a time.
+
+### `The normalized source no longer matches the analysis`
+
+A source that is not MKV gave different frames when it was remuxed again for the split. Run **Analyze selected** on the file and split it again.
+
+### **Editor session temporary file missing**
+
+The temporary MKV that the EditMap editor or the cut editor reads for a source that is not MKV was removed while the editor was open, for example by cleaning the temp folder. Close the editor and open it again.
 
 ### `Pattern sums to {N} but file has {M} chapters.`
 
@@ -100,7 +120,17 @@ Turn on **Overwrite existing files** in the **Destination** step to replace them
 
 ### Join parts refuses a part
 
-Every part needs the same tracks as the first, with the same codecs and formats: join parts of the same release.
+Every part needs the same tracks as the first, with the same codecs and formats: join parts of the same release. The container does not matter: MKV, MP4, AVI and M2TS parts can be mixed.
+
+## Known limitations
+
+These behaviors are known and accepted; the files are still written.
+
+- **AAC audio in an M2TS that does not come from a Blu-ray** (for example written by ffmpeg) is read by MKVToolNix as E-AC-3, and the temporary MKV gets an audio track that cannot be decoded, without an error. Blu-ray M2TS files do not carry AAC, and a `.ts` file with the same audio is read correctly: remux such a file to MKV or TS with another tool first.
+- **The interlaced flag of the video track** (`FlagInterlaced`) can be dropped by mkvmerge when it rewrites an MKV into an MKV. The picture is unchanged; set the flag again with **Metadata** if your player needs it.
+- **Split of a TS or M2TS source**: the first part can lose the first AC-3 audio frame, which starts about 32 ms before the first video frame.
+- **`mmco: unref short failure`** in the ffmpeg or player log, on parts cut from interlaced H.264: it comes from H.264 keyframes that are not IDR. The decoded frames are identical to the source, so the message can be ignored.
+- **VobSub subtitles without an explicit end**: a subtitle that has no stop command stays on screen until the next subtitle starts, as in MKVToolNix and ffmpeg; the last one lasts the average gap between subtitles. When the source MKV limited its display time (for example MakeMKV caps it at 4.5 seconds), the cut parts can show it longer than the source did.
 
 ## Performance
 

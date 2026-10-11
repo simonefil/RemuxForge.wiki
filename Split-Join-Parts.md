@@ -1,6 +1,6 @@
 # Join parts
 
-**Join parts…** joins whole MKV files into one, in the order of the list: a film on two discs becomes a single file. The chapters of each part follow those of the previous parts, shifted to their new position.
+**Join parts…** joins whole files into one MKV, in the order of the list: a film on two discs becomes a single file. The chapters of each part follow those of the previous parts, shifted to their new position.
 
 ![Join parts](images/split-join-parts.png)
 
@@ -12,11 +12,13 @@ In Split mode, use **Join parts…** in the menu or **Join** in the toolbar. The
 
 | Control | What it does |
 |---|---|
-| **Add file…** | Adds MKV files from the file picker, which opens in the folder of the last part. |
+| **Add file…** | Adds files from the file picker, which opens in the folder of the last part. The parts can be MKV, MP4, AVI or M2TS, also mixed: `cd1.avi` and `cd2.mkv` join fine when their tracks match. |
 | **Move up** / **Move down** | Changes the position of a part. You can also drag a row. |
 | **Remove** | Takes a part out of the list. |
 
-Each row shows the file, its **Duration** and its number of **Chapters**. RemuxForge reads every part as it is added (**Reading parts…**) and checks it against the first part: the same number and type of tracks, the same codecs, and for each track the same resolution, channels, sampling rate and bits per sample. Parts that differ are listed in red with the reason.
+Each row shows the file, its **Duration** and its number of **Chapters**. RemuxForge reads every part as it is added (**Reading parts…**) and checks it against the first part: the same number and type of tracks, the same codecs, and for each track the same resolution, channels and sampling rate, plus the same bits per sample for lossless audio. Parts that differ are listed in red with the reason.
+
+With Xvid/DivX (MPEG-4 ASP) video, RemuxForge repeats the video header of each part on every keyframe, so the joined file decodes across the joins. When the parts were encoded with a different quantization, or a part's header cannot be read, the window shows a warning before **Join**: the joined file is correct, but some players may show wrong frames right after a join.
 
 When the parts match, the window shows **Parts: N · total duration … · chapters: N**, and **Resulting chapters**, which folds open with **+**, lists the chapters of the joined file with their times.
 

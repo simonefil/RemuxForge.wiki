@@ -117,7 +117,7 @@ Tips for patterns that pair every episode:
 
 ## Split times and names
 
-Split time formats, naming variables and default file names are listed in [Split wizard](Split-Wizard#writing-times) and [File names](Split-Wizard#3-file-names). The command-line forms are in [CLI](CLI#value-formats).
+Split time formats, naming variables and default file names are listed in [Split wizard](Split-Wizard#writing-times) and [File names](Split-Wizard#3-file-names). The command-line forms are in [CLI](CLI#value-formats). The video codecs that Split can cut on the exact frame, with the re-encode settings of each one, are in [Split wizard](Split-Wizard#cut-alignment).
 
 ## Next
 

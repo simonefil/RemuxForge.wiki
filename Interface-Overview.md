@@ -8,11 +8,11 @@ RemuxForge has one main window shared by its three modes, with the same menus, k
 
 | Area | What it does |
 |---|---|
-| **Mode bar** (left edge) | Switches between **Remux**, **Split** and **Metadata**, and opens **Info**. **Collapse** shrinks it to icons; **Expand** brings the labels back. RemuxForge reopens the last mode you used. |
+| **Mode bar** (left edge) | Switches between **Remux**, **Split** and **Metadata**, and opens **Info**. **Collapse** shrinks it to icons; **Expand** brings the labels back. In a window narrower than 1000 pixels the bar shows only the icons and **Collapse**/**Expand** is hidden. RemuxForge reopens the last mode you used. |
 | **Menu bar** (top) | **File**, **Actions**, **Settings**, **Theme**, **Language**, **Help**. The **File**, **Actions** and **Settings** items change with the mode. When a new version is out, a badge next to the menu links to its release page. |
 | **Toolbar** | The most used commands of the current mode as buttons, for example **Scan**, **Analyze**, **Process**, **Stop**. |
-| **Work area** | The list of files or episodes on the left and the **Detail** panel of the selected row on the right. Drag the divider to resize them. |
-| **Log** | Every step of the current operation, including the exact commands sent to MKVToolNix and FFmpeg. You can select and copy the text. Drag the divider above it to make it taller. |
+| **Work area** | The list of files or episodes on the left and the **Detail** panel of the selected row on the right. Drag the divider to resize them. In a window narrower than 1000 pixels the two are stacked. The columns of the lists follow the width of their pane, without horizontal scrolling: a text that does not fit ends with an ellipsis and shows in full when you point at it. After you resize a column by hand, the list can scroll sideways again. |
+| **Log** | Every step of the current operation, including the exact commands sent to MKVToolNix and FFmpeg. You can select and copy the text. Long lines wrap. Drag the divider above it to make it taller. |
 | **Progress** | Two bars: **Global** for the whole batch and **Episode** for the current file. When nothing runs it shows **Ready** and **No operation running**. |
 | **Shortcut bar** (bottom) | The commands of the current mode with their keys. Each entry is also a button. |
 

@@ -1,6 +1,6 @@
 # Split wizard
 
-Split turns one MKV into several, or trims it. A disc with four episodes becomes four files; a recording with a long intro becomes the same recording without it. Video, audio, subtitles and chapters go into every part, and variable frame rate timing is preserved.
+Split turns one video file into several, or trims it. A disc with four episodes becomes four files; a recording with a long intro becomes the same recording without it. Video, audio, subtitles and chapters go into every part, and variable frame rate timing is preserved.
 
 **Configure split** (`F2`) opens the wizard described on this page. It has five steps, and the help pane on the right explains the field under the mouse. The plan review and the file list that follow are on [Plan review and workspace](Split-Workspace).
 
@@ -8,11 +8,12 @@ Split turns one MKV into several, or trims it. A disc with four episodes becomes
 
 | Field | What it does |
 |---|---|
-| **File or folder to split** `*` | An MKV file, or a folder. With a folder, every file found is split with the same rules. |
+| **File or folder to split** `*` | A video file, or a folder. With a folder, every supported file found is split with the same rules. |
 | **Include subfolders** | Also looks in the subfolders of the source folder. Available when the source is a folder. |
-| **File extensions** `*` | File types to look for in the folder, separated by commas. Default `mkv`. |
 
-A folder batch suits a box set of discs with the same structure. Each file gets its own plan, so a disc with a different chapter count shows up in the review with a warning or an error, and the others proceed normally.
+Split reads MKV, MP4, AVI and M2TS files (`.mkv`, `.mp4`, `.m4v`, `.avi`, `.m2ts`, `.mts`, `.ts`) and always writes MKV. A source that is not MKV is remuxed into a temporary MKV in the temp folder while it is analyzed, while the cut editor is open and while its parts are written, and deleted afterwards: keep free space there for a copy of the largest non-MKV source.
+
+A folder batch suits a box set of discs with the same structure. All the files of a folder must have the same video codec and the same scan type, progressive or interlaced: otherwise the source is refused with the list of the files that differ. Each file gets its own plan, so a disc with a different chapter count shows up in the review with a warning or an error, and the others proceed normally.
 
 ## 2. Cut
 
@@ -55,11 +56,37 @@ The CLI writes several parts as a list: see [CLI](CLI#cut-modes).
 | **Nearest keyframe** (default) | The cut moves to the keyframe closest to your point, and the video is copied as it is. Fast. |
 | **Previous keyframe** | The cut moves to the keyframe before your point. |
 | **Next keyframe** | The cut moves to the keyframe after your point. |
-| **Frame exact (re-encodes)** | The cut lands exactly on your frame. RemuxForge re-encodes only the frames between the cut and the nearest keyframe, and copies the rest. It takes much longer. |
+| **Frame exact (re-encodes)** | The cut lands exactly on your frame. RemuxForge re-encodes only the frames between the cut and the next keyframe, and at the end of a part the last frames when they depend on a frame beyond the cut, and copies the rest. It takes much longer. |
 
-Chapter marks normally sit on keyframes, so chapter-based cuts stay exact with **Nearest keyframe**. Choose **Frame exact (re-encodes)** for a cut at a measured time in the middle of a scene. Two neighboring parts always share the same boundary, so frames are never lost or duplicated between them.
+Chapter marks normally sit on keyframes, so chapter-based cuts stay exact with **Nearest keyframe**. Choose **Frame exact (re-encodes)** for a cut at a measured time in the middle of a scene. Two neighboring parts always share the same boundary, so frames are never lost or duplicated between them, apart from the open-GOP cuts on interlaced video described below.
 
-Frame exact cutting works with HEVC, H.264 and MPEG-2 video.
+**Frame exact (re-encodes)** depends on the video codec of the source, and the list shows it only when the codec allows it:
+
+| Video | Cut alignment |
+|---|---|
+| H.264, H.265 (HEVC), MPEG-2, Xvid/DivX (MPEG-4 ASP), DivX 3, MS-MPEG4v2, H.263, AV1, VP9 | Every choice, **Frame exact** included |
+| VC-1, any other codec | Keyframe choices only |
+| Interlaced video (`Interlaced`, `MBAFF`, `PAFF` or `Mixed` in MediaInfo), any codec | Keyframe choices only |
+
+The note under the field gives the reason when **Frame exact** is missing. When the source changes and **Frame exact** is no longer allowed, the choice goes back to **Nearest keyframe**.
+
+On interlaced video a keyframe can open a GOP whose first frames depend on the previous one. A cut on such a keyframe is accepted with a warning in the plan and in the log: depending on the file, the boundary moves back by a few frames, which appear at the start of the next part, or those frames are lost.
+
+With **Frame exact (re-encodes)** two more fields appear, for the codec of the source (or the codec shared by the files of the folder):
+
+| Field | What it does |
+|---|---|
+| **Re-encode quality** `*` | Quality of the re-encoded frames. Lower values give better quality and larger files. |
+| **Re-encode speed** | Encoder speed for the re-encoded frames, for the codecs that have one. Slower settings compress better at the same quality. |
+
+| Video | Quality: scale, range, default | Speed: setting, values, default |
+|---|---|---|
+| H.264, H.265 | CRF, 0-51, 14 | preset, `ultrafast` to `placebo`, `medium` |
+| AV1 | CRF, 0-63, 16 | preset, 0-13, 6 |
+| VP9 | CRF, 0-63, 15 | cpu-used, 0-8, 2 |
+| MPEG-2, Xvid/DivX, DivX 3, MS-MPEG4v2, H.263 | q, 1-31, 2 | none |
+
+Reopening the wizard keeps the values you applied; choosing another source starts again from the defaults of its codec.
 
 ## 3. File names
 
@@ -75,7 +102,7 @@ Variables you can use:
 
 | Variable | Value |
 |---|---|
-| `{source}` | Name of the source file, without extension |
+| `{source}` | Name of the source file, without extension. When the same folder holds another supported file with the same name, for example `film.avi` and `film.mkv`, the MKV keeps the plain name and the others keep their extension: `film.part01.mkv` and `film.avi.part01.mkv` |
 | `{n}` | Part number, from 1 |
 | `{episode}` | Episode number, from **Start numbering at** |
 | `{chapter}` | Name of the first chapter of the part |
@@ -102,7 +129,7 @@ Examples:
 
 | Field | What it does |
 |---|---|
-| **Destination folder** | Where the created files go. Empty saves them next to each source file. [Join parts](Split-Join-Parts) writes its file here too. |
+| **Destination folder** | Where the created files go. Empty saves them next to each source file. With a source folder, its subfolders are recreated inside the destination. [Join parts](Split-Join-Parts) writes its file here too. |
 | **Overwrite existing files** | On: files with the same name are replaced. Off: they stay as they are and their creation is skipped. The same choice applies to [Join parts](Split-Join-Parts). |
 
 RemuxForge refuses a name that would overwrite the source file itself.

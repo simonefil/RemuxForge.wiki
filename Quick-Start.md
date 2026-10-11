@@ -26,10 +26,10 @@ More: [Remux wizard](Remux-Wizard) · [Remux workspace](Remux-Workspace) · [Rem
 
 ## Split: cut a disc into episodes
 
-You have one long MKV, for example a disc with four episodes, and want one file per episode.
+You have one long video file, for example a disc with four episodes, and want one file per episode. The source can be MKV, MP4, AVI or M2TS; the episodes are always written as MKV.
 
 1. Click **Split**, then **Configure split**.
-2. **Source**: choose the MKV file with **Browse**.
+2. **Source**: choose the file with **Browse**.
 3. **Cut**: pick how to split. **Episodes of N chapters** suits most discs: enter how many chapters make one episode. **Cut at set points** lets you type the times where each new episode begins.
 4. **File names**: type a naming scheme such as `Show.S01E{episode:02}` and set **Start numbering at** to the first episode number. **Name preview** shows the result.
 5. **Destination**: choose a folder, or leave it empty to save next to the source.

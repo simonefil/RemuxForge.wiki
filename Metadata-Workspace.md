@@ -24,7 +24,7 @@ For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags
 | **Load preset...** | `F3` | **Preset** | Opens the [preset editor](Metadata-Presets). |
 | **Create preset with AI** | | Toolbar only | Opens the [AI wizard](Metadata-AI-Preset). Available once files are scanned and AI is set up in [Settings](Settings#ai). |
 | **Manual edit...** | `F4` | **Manual** | Opens the [manual editor](Metadata-Manual-Edit) on the selected file. |
-| **Scan input** | `F5` | **Scan** | Reads every `.mkv` in the input with MediaInfo. With no input set, it opens the path picker first. |
+| **Scan input** | `F5` | **Scan** | Reads every `.mkv` in the input with MediaInfo. Other video files are ignored, and the log counts them. With no input set, it opens the path picker first. |
 | **Analyze** | `F6` | **Analyze** | Runs the active preset on every scanned file. |
 | **Apply selected** | `F9` | | Writes the analyzed changes of the selected file. |
 | **Apply all** | `F10` | | Writes the analyzed changes of every file. |
@@ -40,7 +40,7 @@ The left pane, **Metadata - Files**, starts with the job settings.
 | Control | What it does |
 |---|---|
 | **Preset:** | Active preset, chosen from the presets saved in the RemuxForge configuration folder. Empty shows **No preset**. |
-| **Input:** | Folder or single `.mkv` file to work on. The folder button opens the path picker. |
+| **Input:** | Folder or single `.mkv` file to work on; a single file in another container is refused. The folder button opens the path picker. |
 | **Subfolders** | Includes the `.mkv` files in subfolders. On by default. |
 | **Output:** | **Overwrite** edits the original files. **Output folder** writes edited copies to another folder and leaves the originals as they are. |
 | **Keep folders** | With **Output folder**: recreates the input's subfolder structure inside the output folder. On by default. |

@@ -19,7 +19,7 @@ The **Settings** menu holds the options that apply to every job. In Remux mode i
 
 When ffmpeg is missing, **[ Download ]** fetches a build for Windows or Linux and sets its path. On macOS, install it with Homebrew (`brew install ffmpeg-full`), as described in [Deploy](Deploy).
 
-**temp** is the folder for intermediate files. Audio processing and Edit alignment write large files there, so a fast disk with plenty of free space speeds them up. By default it is the `temp` folder inside the data folder.
+**temp** is the folder for intermediate files. Audio processing and Edit alignment write large files there, and Remux, Split and Join parts write there the temporary MKV copy of each MP4, AVI or M2TS source they read, so a fast disk with plenty of free space speeds them up. By default it is the `temp` folder inside the data folder.
 
 **OK** checks the paths and saves them.
 

@@ -17,6 +17,8 @@ With **Automatic sync**, the same button reads **Verify synchronization**: the e
 
 When the editor opens, RemuxForge indexes the frames of both files (**Indexing**, then **Ready**). The header shows resolution, aspect ratio and frame count of each file.
 
+A Source or Lang file that is not MKV is remuxed into a temporary MKV when the editor opens; the editor reads it for the whole session and deletes it when it closes. If that temporary file disappears while the editor is open, the previews stop and a single notification, **Editor session temporary file missing**, asks you to close and reopen the editor.
+
 ## Frame preview
 
 Two panes show the **Source** frame and the matching **Language** frame at the cursor, each with its frame number and PTS. The arrow buttons step one frame back or forward on either side; holding a button keeps stepping. With the editor focused, `←` and `→` step the Source frame, `Shift` steps ten frames at a time.

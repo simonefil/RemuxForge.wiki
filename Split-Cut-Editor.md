@@ -186,6 +186,10 @@ After **Apply** the file list shows **Manual segments** in **Mode**, and the spl
 
 A segment that starts on a keyframe and ends on a keyframe or at the end of the source is copied as it is; otherwise RemuxForge re-encodes only the frames next to the cut. **Start on keyframe** moves a start onto a keyframe. The details are in [Internals](Internals#fast-path-and-re-encode-path).
 
+When the video can be cut only on keyframes (VC-1, a codec outside the [frame exact list](Split-Wizard#cut-alignment), or interlaced video), a segment that starts or ends off a keyframe is an error, and the message says why. On interlaced video, a cut on an open-GOP keyframe is accepted with a warning that says whether frames are lost or the boundary moves.
+
+A source that is not MKV is remuxed into a temporary MKV when the editor opens and deleted when it closes. If that temporary file disappears while the editor is open, a single notification, **Editor session temporary file missing**, asks you to close and reopen the editor.
+
 ## Next
 
 - [Cut editor: step by step](Split-Cut-Editor-How-To)

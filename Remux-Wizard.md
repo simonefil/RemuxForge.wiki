@@ -4,6 +4,8 @@ Remux combines two releases of the same content. **Source** is the release you k
 
 **Source video + the Source tracks you keep + the tracks imported from Lang**
 
+Source and Lang can be MKV, MP4, AVI or M2TS files (`.mkv`, `.mp4`, `.m4v`, `.avi`, `.m2ts`, `.mts`, `.ts`), in any combination. RemuxForge remuxes a file that is not MKV into a temporary MKV in its temp folder when the analysis compares the pictures (Automatic sync, Edit alignment, speed correction) and again when it writes the result, and deletes it at the end of each step: keep free space there for a copy of the non-MKV files of the largest pair, Source and Lang together. The result is always an MKV file.
+
 **Configure remux** (`F2`) opens the wizard described on this page. It has six steps. The first two are always open; the others unlock after step 2 has read the files. The help pane on the right explains the field under the mouse.
 
 For the reasons behind the synchronization choices, read [Remux synchronization](Remux-Synchronization). What happens after the wizard is on [Remux workspace](Remux-Workspace).
@@ -43,9 +45,8 @@ Presets work with **By rules** track selection; with **Advanced batch selection*
 | Field | What it does |
 |---|---|
 | **Source file or folder** `*` | The release to keep. A folder processes a whole season; a single file processes one episode. |
-| **Lang file or folder** | The release to import from. Left empty, RemuxForge looks for the Lang tracks in the Source files themselves: useful to keep only some tracks of files you already have. With a single Source file, Lang is a single file too. |
+| **Lang file or folder** | The release to import from. Left empty, each Source file is paired with itself and the tracks are imported from the same file: useful to keep only some tracks of files you already have. A Lang folder equal to the Source folder counts as empty. With a single Source file, Lang is a single file too. |
 | **Include subfolders** | Also looks in subfolders, for series organized by season. On by default. |
-| **Extensions** `*` | File types to look for, separated by commas. Default `mkv`. |
 | **Matching pattern** | Recognises the episode in each file name and pairs Source and Lang files with the same episode. Default `S(\d+)E(\d+)`, which reads names such as `Show.S01E05.mkv`. With a single Source file it is grayed out, because the two files pair directly. |
 
 **Read files and tracks** (or **Next**) reads every file and shows the pairs: Source, Lang and the status of each pair, **Matched**, **No matching Lang file** or **Episode not recognized in the name**. After a change to these fields, **Reread files and tracks** refreshes the list.
@@ -55,6 +56,8 @@ Presets work with **By rules** track selection; with **Advanced batch selection*
 ### How matching works
 
 The pattern is a regular expression applied to each file name, ignoring upper and lower case. The numbers it captures, joined with `_`, form the episode ID: `Show.S01E05.mkv` gives `01_05`. Two files pair when their IDs are identical, compared as text, so `S01E05` and `S01E5` are different episodes. Patterns for other naming schemes, and how to align the numbering of the two releases, are in [Codec and language reference](Codec-and-Language-Reference#episode-matching-patterns).
+
+The extension does not take part in matching. When Source and Lang are different folders and one of them holds the same episode twice, for example `ep01.mp4` and `ep01.mkv`, the episode has no unique partner: RemuxForge skips it and names the conflicting files in the log. Files are skipped the same way when two of them would write the same output file, for example `ep01.mp4` and `ep01.avi`, which both become `ep01.mkv`.
 
 ## 3. Tracks
 
@@ -169,14 +172,14 @@ Re-encoding takes much longer than a remux and changes the picture. Profiles are
 
 | Field | What it does |
 |---|---|
-| **Overwrite source** | Writes each result in place of its Source file. RemuxForge writes to a temporary file first and replaces the original once the result is complete. |
-| **Destination folder** `*` | Folder for the results, with the same file names as Source. Required unless **Overwrite source** is on. |
+| **Overwrite source** | Writes each result next to its Source file as `.mkv`. An MKV Source is replaced; a Source in another container (MP4, AVI, M2TS) is kept and the `.mkv` appears next to it, replacing an `.mkv` with that name if there is one. RemuxForge writes to a temporary file first and moves it into place once the result is complete. |
+| **Destination folder** `*` | Folder for the results, with the same file names and subfolders as Source and the `.mkv` extension. Required unless **Overwrite source** is on. |
 
 The **Summary** lists mux type, files, import and keep choices, synchronization, processing and output, each with **Edit** to jump back to its step.
 
 **Confirm and scan** applies the configuration and fills the episode list. When some pairs need attention, the wizard shows the warnings and stays open with **Close**. Continue on [Remux workspace](Remux-Workspace).
 
-Output files keep the Source file names. To rename them afterwards, use [Advanced rename](Bulk-Rename).
+Output files keep the Source file names, with the `.mkv` extension. To rename them afterwards, use [Advanced rename](Bulk-Rename).
 
 ## Next
 

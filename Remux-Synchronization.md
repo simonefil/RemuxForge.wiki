@@ -18,6 +18,8 @@ The first step of the wizard, **Preset and mux type**, offers three cards. Pick 
 
 Start with **Simple mux** when you expect the releases to match, check the result, and switch to an analysis type when you see a real problem.
 
+**Automatic sync** and **Edit alignment** compare frames, so they work only on progressive video. A Source or Lang video that MediaInfo reports as interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed`) puts the episode in error with the reason; a DVD with soft pulldown, reported as `Progressive`, is progressive, and so is a video without a declared scan type. **Simple mux** copies any video as it is. Both analysis types need MediaInfo: without it the batch does not start, and a file whose scan type cannot be read goes in error.
+
 ## Speed correction
 
 Some releases play at a different speed. The classic case is a 25 fps PAL transfer against a 23.976 fps film or NTSC release: the error grows steadily through the episode, until the audio is seconds off by the end.

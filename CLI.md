@@ -74,12 +74,11 @@ Valid in every mode.
 | `-n` | `--dry-run` | | Off | Plan the work and print it; output files stay untouched |
 | `-r` | `--recursive` | | On | Search subfolders of a source folder |
 | `-nr` | `--no-recursive` | | | Search only the top level of a source folder |
-| `-ext` | `--extensions` | List | `mkv` | File extensions to scan, comma-separated. Replaces the default list; a leading dot is optional, so `.mkv,.mp4` equals `mkv,mp4` |
 | | `--lang` | `en`, `it` | See below | Language of console messages and help for this run |
 
 `--lang` also accepts `eng`, `ita` and regional forms such as `en-US` or `it-IT`. The language is chosen in this order: `--lang`, then the `REMUXFORGE_LANG` environment variable, then `Ui.Language` in `appsettings.json`, then English. Write it as `--lang` so the help and the earliest error messages use it as well.
 
-`--extensions` applies to Remux and Split. Metadata mode scans `.mkv` files.
+Remux and Split read MKV, MP4, AVI and M2TS files: `.mkv`, `.mp4`, `.m4v`, `.avi`, `.m2ts`, `.mts` and `.ts`. The list is fixed. They always write MKV. Metadata mode reads `.mkv` files only.
 
 ## Remux mode
 
@@ -96,18 +95,22 @@ RemuxForge.Cli --mode remux -s <source> -t <languages> (-d <destination> | -o)
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
 | `-s` | `--source` | Path | | Folder with the Source files, or a single file. Required |
-| `-l` | `--language` | Path | Source folder | Folder with the files to import from, or a single file. When omitted with a Source folder, the Source folder is used as the Language folder too |
+| `-l` | `--language` | Path | Each file paired with itself | Folder with the files to import from, or a single file. When omitted with a Source folder, each Source file is paired with itself and the tracks are imported from the same file; a path equal to the Source folder counts as omitted |
 | `-t` | `--target-language` | Codes | | ISO 639-2 code(s) of the tracks to import, comma-separated: `ita` or `eng,ita`. Required |
 | `-m` | `--match-pattern` | Regex | `S(\d+)E(\d+)` | Regular expression that extracts the episode ID from each file name. Source and Language files with the same ID are paired |
 
-Single-file mode: when `-s` is a file, `-l` must be a file too, and each file's extension must be in `--extensions`. The pair is processed directly, without pattern matching.
+Single-file mode: when `-s` is a file, `-l` must be a file too, and both must have one of the extensions above. The pair is processed directly, without pattern matching.
+
+With two different folders, an episode found twice on one side (for example `ep01.mp4` and `ep01.mkv`) is skipped, and so are files that would write the same output. The log names the files in conflict.
+
+The files of a pair that are not MKV are remuxed together into temporary MKV files, in the [temp folder](Settings#tool-paths), for the analyses that compare pictures and again for processing, and deleted after each step. With `-n`, processing remuxes only the Language file, and only when `--copy-lang-chapters` or Deep Analysis needs to read it; the printed command uses the original files.
 
 ### Output
 
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
-| `-d` | `--destination` | Path | | Write the results to this folder |
-| `-o` | `--overwrite` | | Off | Replace the Source files with the results |
+| `-d` | `--destination` | Path | | Write the results to this folder, with the Source subfolders and names and the `.mkv` extension |
+| `-o` | `--overwrite` | | Off | Write each result next to its Source file as `.mkv`: an `.mkv` Source is replaced, a Source in another container is kept and the `.mkv` is written next to it |
 
 Exactly one of `-d` and `-o` is required.
 
@@ -130,6 +133,7 @@ Exactly one of `-d` and `-o` is required.
 - Among `--speed-correction`, `--stretch-factor` and `--no-speed-correction`, the last one on the line decides the mode.
 - The UI offers twelve standard conversions (see [Remux synchronization](Remux-Synchronization)); the CLI takes any positive factor, which covers non-standard transfers.
 - A crop of `0:0:0:0` is the same as no crop.
+- `-fs` and `-da` work only on progressive video and need MediaInfo. An episode whose Source or Language video is interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed` in MediaInfo), or whose scan type MediaInfo cannot read, ends in error with the reason. Without `-fs` and `-da` the video is copied as it is.
 
 ### Track filters
 
@@ -211,7 +215,7 @@ Details in [Diagnostics](#diagnostics-output).
 
 ## Split mode
 
-Cuts MKV files into segments or episodes, by chapters or by time.
+Cuts MKV, MP4, AVI and M2TS files into MKV segments or episodes, by chapters or by time.
 
 Minimum command:
 
@@ -223,14 +227,19 @@ RemuxForge.Cli --mode split -s <file-or-folder> <one cut mode>
 
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
-| `-s` | `--source` | Path | | A single MKV file, or a folder for a batch. Required |
+| `-s` | `--source` | Path | | A single video file, or a folder for a batch. Required |
 | `-d`, `-o` | `--destination`, `--output-dir` | Path | Next to each input file | Output folder, created when missing |
 | | `--output-template` | Template | Per cut mode | Output file name without extension; see [Output template](#output-template) |
 | | `--start-number` | Integer | `1` | Number assigned to the first `{episode}` |
 | | `--snap` | `off`, `before`, `after`, `nearest` | `nearest` | Move each cut to a keyframe |
+| | `--split-quality` | Integer | Per codec | Quality of the frames re-encoded by `--snap off`: CRF or `q`, depending on the codec. Requires `--snap off` |
+| | `--split-speed` | Value | Per codec | Encoder speed of the frames re-encoded by `--snap off`: preset or cpu-used, depending on the codec. Requires `--snap off` |
 | | `--force` | | Off | Overwrite outputs that already exist |
 
-- With a folder, every file matching `--extensions` is processed, recursively unless `-nr` is given, in name order. The cut options apply to every file. A file that fails is reported and the batch continues with the next one.
+- With a folder, every supported file is processed, recursively unless `-nr` is given, in name order. The cut options apply to every file. All the files must have the same video codec and the same scan type, progressive or interlaced: otherwise the batch stops before any work with `Batch processing REQUIRES the same video codec and the same scan type in all files`. A file that fails is reported and the batch continues with the next one.
+- With an output folder and a source folder, the subfolders of the source are recreated inside the output folder.
+- The outputs of a file are independent: when one fails, the others are still written, and the log lists the failed ones at the end.
+- Each output is written in a hidden `.remuxforge-split-…` folder next to its destination and renamed into place when complete. Keep free space there for at least twice the largest output, plus, for a source that is not MKV, one temporary MKV copy in the [temp folder](Settings#tool-paths).
 - An output that already exists is skipped with `SKIP: ... already exists`, which lets an interrupted batch resume. `--force` overwrites it.
 - `-o` in Split mode is the output folder and takes a path. In Remux and Metadata mode `-o` is `--overwrite` and takes no value. Long forms read unambiguously in scripts.
 
@@ -263,7 +272,18 @@ Choose exactly one.
 | `after` | The next keyframe |
 | `off` | The exact requested frame |
 
-With a snap mode, a known frame rate mode and cuttable segment ends, Split takes the fast path: mkvmerge stream copy, any video codec, no re-encoding. `--snap off` cuts on the exact frame through the slow path, which re-encodes the head GOP of each segment and supports HEVC, H.264 and MPEG-2 video.
+A segment that starts and ends on keyframes (or at the end of the file) is copied with mkvmerge, for any video codec. With a snap mode, MediaInfo must report the frame rate mode of the main video track. `--snap off` cuts on the exact frame: a boundary that already falls on a keyframe is copied, the others re-encode the frames next to the cut and copy the rest. Exact cutting depends on the video:
+
+| Video | `--snap off` | `--split-quality`: scale, range, default | `--split-speed`: setting, values, default |
+|---|---|---|---|
+| H.264, H.265 (HEVC) | Yes | CRF, 0-51, 14 | preset, `ultrafast` to `placebo`, `medium` |
+| AV1 | Yes | CRF, 0-63, 16 | preset, 0-13, 6 |
+| VP9 | Yes | CRF, 0-63, 15 | cpu-used, 0-8, 2 |
+| MPEG-2, Xvid/DivX (MPEG-4 ASP), DivX 3, MS-MPEG4v2, H.263 | Yes | q, 1-31, 2 | none: `--split-speed` is an error |
+| VC-1, any other codec | No: keyframes only | | |
+| Interlaced video, any codec | No: keyframes only | | |
+
+A cut that `--snap off` cannot honor makes the plan invalid, with the reason. On interlaced video a cut can fall on an open-GOP keyframe; it is accepted with a warning that says whether frames are lost or the boundary moves back. Details in [Split wizard](Split-Wizard#cut-alignment) and [Internals](Internals#fast-path-and-re-encode-path).
 
 ### Output template
 
@@ -271,7 +291,7 @@ The template is the output file name without extension; `.mkv` is appended autom
 
 | Variable | Value |
 |---|---|
-| `{source}` | Input file name without extension |
+| `{source}` | Input file name without extension. When the same folder holds another supported file with the same name, the `.mkv` keeps the plain name and the others keep their extension: `film.part01.mkv`, `film.avi.part01.mkv` |
 | `{n}` | Segment number, from 1 |
 | `{episode}` | `--start-number` + segment number - 1 |
 | `{chapter}` | Name of the segment's first chapter |
@@ -299,7 +319,7 @@ Defaults:
 
 ## Metadata mode
 
-Applies a metadata preset to MKV files: track names, languages, flags, tags and the other rules a preset can contain.
+Applies a metadata preset to `.mkv` files: track names, languages, flags, tags and the other rules a preset can contain.
 
 Minimum command:
 
@@ -309,7 +329,7 @@ RemuxForge.Cli --mode metadata -s <file-or-folder> --preset <preset.json>
 
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
-| `-s` | `--source` | Path | | An `.mkv` file, or a folder. Required |
+| `-s` | `--source` | Path | | An `.mkv` file, or a folder. A single file in another container is refused; in a folder, video files that are not `.mkv` are skipped and counted in the log. Required |
 | | `--preset` | Path | | Metadata preset JSON file. Required |
 | `-d` | `--destination`, `--output-dir` | Path | | Write the results to this folder and leave the inputs untouched |
 | `-o` | `--overwrite` | | In place | Modify the input files in place |
@@ -371,7 +391,6 @@ REMUXFORGE_DATA_DIR=/srv/remuxforge ./RemuxForge.Cli --mode remux ...
 |---|---|---|
 | Language codes | ISO 639-2, comma-separated where a list is accepted | `ita`, `eng,ita`, `jpn`, `und` |
 | Audio codecs | Names or aliases, comma-separated, case-insensitive | `E-AC-3`, `DD+`, `DTS,E-AC-3`, `"DTS-HD MA"` |
-| Extensions | Comma-separated, dot optional | `mkv`, `mkv,mp4` |
 | Delays, thresholds | Integer milliseconds, negative allowed for delays | `960`, `-1042` |
 | Gains, dB targets | Decimal with `.` as separator | `-1`, `-3.5`, `2.25` |
 | Stretch factor | Positive decimal or fraction `a/b` | `1.0427`, `1001/960`, `25/23.976` |
@@ -403,6 +422,7 @@ Parsing reads the line left to right and stops at the first malformed option. Va
 | `--audio-scope` is `disabled`, `lang` or `all` | `Invalid audio scope: ...` |
 | `--audio-source-fill-modes` contains only `start`, `end`, `insert-silence` | `Invalid audio-source-fill mode: ...` |
 | `--snap` is `off`, `before`, `after` or `nearest` | `--snap must be one of: off, before, after, nearest` |
+| `--split-quality` is an integer | `--split-quality must be an integer` |
 
 **Remux**
 
@@ -424,8 +444,7 @@ Parsing reads the line left to right and stops at the first malformed option. Va
 | Language codes in `-t`, `-ksa`, `-kss` and the fill language are valid ISO 639 codes |
 | Codec names in `-ac` and `-ksac` are known |
 | `--match-pattern` is a valid regular expression |
-| At least one extension is configured |
-| In single-file mode `--source` and `--language` are both files with an allowed extension |
+| In single-file mode `--source` and `--language` are both files with a supported extension |
 | The source and language folders exist |
 | mkvmerge is available |
 
@@ -439,12 +458,17 @@ Parsing reads the line left to right and stops at the first malformed option. Va
 | `--pattern` sums to the chapter count |
 | Chapter-based modes need a file with chapters |
 | `--split-at` points are unique and inside the file |
+| `--split-quality` and `--split-speed` require `--snap off`, and must be in the range of the codec |
+| With a folder, all files have the same video codec and the same scan type |
+| With `--snap off`, cuts off a keyframe need a codec with exact cutting and progressive video |
+| With a snap mode, MediaInfo reports the frame rate mode |
 
 **Metadata**
 
 | Rule |
 |---|
 | `--source` and `--preset` are required |
+| A single `--source` file is an `.mkv` |
 | The preset loads and passes preset validation |
 
 ## Recipes

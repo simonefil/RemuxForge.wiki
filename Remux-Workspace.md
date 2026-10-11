@@ -20,6 +20,8 @@ Selection works like in a file manager: click, `Ctrl`+click, `Shift`+click, `Ctr
 
 The header shows **Episodes** with the count of matched pairs, for example *3/3 matched*.
 
+Episodes that have more than one file on the same side, and files that would write the same output, are skipped: the log names them together with the files in conflict. See [How matching works](Remux-Wizard#how-matching-works).
+
 | Column | Shows |
 |---|---|
 | **File** | The Source file of the pair. |
@@ -41,7 +43,7 @@ Audio, Sub, Delay, Stretch and Deep reach their final values after the analysis.
 | **Merge...** | Writing the result. |
 | **Encoding...** | Re-encoding the video with the chosen profile. |
 | **Done** | Finished. |
-| **Error** | Something failed: the reason is in the **Detail** panel and in the log. |
+| **Error** | Something failed: the reason is in the **Detail** panel and in the log. With Automatic sync or Edit alignment, this includes interlaced video and a file whose scan type MediaInfo cannot read. |
 | **Skipped** | Left out of the batch: no matching Lang file, episode not recognized in the name, no Lang track for the chosen languages, or excluded with `F8`. |
 
 ## The Detail panel

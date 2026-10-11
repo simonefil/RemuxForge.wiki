@@ -10,14 +10,17 @@ The numbers are the built-in defaults. Where a value can be changed, the page na
 
 Every Split operation starts from one analysis of the source file. The analysis is cached in memory, keyed by full path, modification time and size, and kept up to a 256 MB budget with least-recently-used eviction. The same analysis serves three things: the plan preview, the cut editor and the execution.
 
+A source that is not MKV (MP4, AVI, M2TS) is first remuxed with `mkvmerge` into a temporary MKV, with `--engage native_mpeg4` when the video is MPEG-4 Part 2, so that Video for Windows tracks become native ones. The analysis reads the temporary file, keeps only the results and deletes it. The cut editor holds its own temporary MKV for the whole session; the execution remuxes the source again, shares the editor's temporary file when one is open, and before writing checks that packet count and timestamps match the analysis. At most one temporary MKV exists per running job.
+
 The analysis reads:
 
 1. **Chapters**, with `mkvextract`, from the default edition. Only top-level chapters are read; other editions and nested chapters produce a warning. A file with ordered chapters is refused, because those chapters point into other segments and cannot be moved in time.
 2. **Packet count**, by counting the `ffprobe` video packets.
 3. **Presentation timestamps**, with `mkvextract timestamps_v2`. When that file contains one more line than there are packets, the extra line is the exact end of the video. Otherwise the end comes from the last packet's PTS plus its duration. As a last resort it comes from the container duration, with a warning.
-4. **Keyframe flags**, from `ffprobe`, re-sorted into presentation order.
+4. **Keyframe flags**, from `ffprobe`, re-sorted into presentation order. For H.263 and MS-MPEG4 the container flags are not reliable (an AVI index can mark every packet as a keyframe), so the real intra frames are read with `ffprobe -skip_frame nokey`. For MPEG-2, the GOP header of each keyframe with leading B-frames says whether those frames decode on their own (`closed_gop`).
 5. **Video parameters**: codec, pixel format, color space, primaries, transfer and range.
-6. **Frame-rate mode**, CFR or VFR, as reported by MediaInfo.
+6. **Frame-rate mode**, CFR or VFR, and **scan type**, as reported by MediaInfo for the main video track. `Interlaced`, `MBAFF`, `PAFF` and `Mixed` are interlaced; `Progressive`, soft pulldown included, and a missing value are progressive. A scan type MediaInfo cannot read is an error.
+7. **Tracks and subtitle events**, used by the plan and by the subtitle cut.
 
 The plan is valid only when the packet count equals the number of timestamps. If they differ, frame indexes and byte offsets would no longer describe the same frames.
 
@@ -47,19 +50,32 @@ Because clips are ranges of one source, an output can reorder sections, repeat a
 
 ### Fast path and re-encode path
 
-A clip uses the **fast path** when it starts on a keyframe and ends on a keyframe or at the end of the file. Otherwise it uses the **re-encode path**. Rule-based plans executed from the CLI choose once for the whole plan: the fast path applies when Snap is active, the frame-rate mode is known, and every segment ends on a keyframe or at the end of the file.
+The WebUI and the CLI run the same execution: rule-based configurations become a document (see above), and every clip chooses its path on its own. A clip uses the **fast path** when it starts on a keyframe and ends on a keyframe or at the end of the file. Otherwise it uses a **re-encode path**, which exists only for the codecs of the table below and never for interlaced video; elsewhere a clip off a keyframe makes the plan invalid. With Snap active, a frame-rate mode that MediaInfo does not report also makes the plan invalid.
 
-**Fast path.** `mkvmerge --split parts:<start>-<end>` cuts the segment and keeps the native timestamps. Chapters are then written with `mkvpropedit`. When the source contains FLAC audio, the video is split alone with `mkvmerge`, `ffmpeg` copies audio and subtitles for the same range, and the two are muxed together. This is needed because `mkvmerge` splits FLAC only on its own frame boundaries.
+| Codec | Re-encode path | Encoder and settings |
+|---|---|---|
+| H.264, H.265 | Bytes | x264 or x265, CRF and preset from the wizard (default CRF 14, `medium`), `keyint=1:bframes=0` |
+| MPEG-2 | Bytes | mpeg2video, `-q:v` from the wizard (default 2), `-g 1 -bf 0` |
+| Xvid/DivX (MPEG-4 ASP) | Packets | mpeg4, `-q:v` (default 2), `-bf 2` |
+| DivX 3, MS-MPEG4v2, H.263 | Packets | msmpeg4, msmpeg4v2, h263 (h263p for non-standard sizes), `-q:v` (default 2), `-g 1`, source fourcc |
+| AV1 | Packets | SVT-AV1, CRF (default 16) and preset (default 6), `-g 1` |
+| VP9 | Packets | libvpx-vp9, CRF (default 15) with `-b:v 0` and cpu-used (default 2), `-g 1` |
 
-**Re-encode path.** This path works on the raw H.264, HEVC or MPEG-2 bitstream:
+Pixel format and color parameters are copied from the source in every case.
+
+**Fast path.** `mkvmerge --split parts:<start>-<end>` cuts the segment and keeps the native timestamps. When the source contains FLAC audio, the video is split alone with `mkvmerge`, `ffmpeg` copies audio and subtitles for the same range, and the two are muxed together. This is needed because `mkvmerge` splits FLAC only on its own frame boundaries. On interlaced video a cut can fall on an open-GOP keyframe: the leading B-frames are kept in front of the keyframe when they decode on their own, or removed with a warning when they depend on the previous GOP.
+
+**Bytes re-encode path.** This path works on the raw H.264, HEVC or MPEG-2 bitstream, extracted once per plan into the temp folder:
 
 1. The raw video track is extracted. `ffprobe` builds a map with the byte position, size and keyframe flag of every frame.
 2. A presentation-to-decode index map is built, so B-frame reordering is handled frame by frame.
 3. If the clip **starts on a keyframe**, its frames are copied byte for byte.
-4. If it **starts mid-GOP**, the frames up to the next keyframe (the *head*) are re-encoded as all-intra. They are decoded from the original container, so the decoder has the correct extradata and references. The encoder is x264 or x265 at CRF 14 with `keyint=1:bframes=0`, or MPEG-2 at `-q:v 2 -g 1`. Pixel format and color parameters are copied from the source. Everything from that keyframe on is copied byte for byte.
+4. If it **starts mid-GOP**, the frames up to the next keyframe (the *head*) are re-encoded as all-intra, with the settings of the table above. They are decoded from the original container, so the decoder has the correct extradata and references. Everything from that keyframe on is copied byte for byte.
 5. If the last frames of a clip depend on a reference beyond the cut, as in a B-pyramid, those frames (the *tail*) are re-encoded the same way.
 6. The **original parameter sets** (H.264 SPS/PPS with an access unit delimiter, HEVC VPS/SPS/PPS, or the MPEG-2 sequence header) are written in front of the copied frames. The copied frames then decode with their own parameters, even after a re-encoded head.
 7. The pieces are concatenated and muxed with `mkvmerge --timestamps 0:timecodes.txt`.
+
+**Packets re-encode path.** For MPEG-4 ASP, MS-MPEG4, H.263, AV1 and VP9, the head and, when needed, the tail are re-encoded with the same codec, and the body is copied packet by packet from the MKV source or its temporary MKV, selecting the packets by PTS. MPEG-4 ASP gets its VOL header repeated on every keyframe of the body (`dump_extra`); the Video for Windows codecs are written in AVI with the source fourcc and their body is rebased to zero. The pieces are appended with `mkvmerge` and muxed with the same timecode file.
 
 The frame count is checked repeatedly: on the raw frame map, on the re-encoded head and tail, after muxing each clip, and on the finished output.
 
@@ -76,10 +92,13 @@ Each clip is cut with its audio. When an output has several clips, the clips are
 Subtitles are cut by RemuxForge itself. SRT, ASS/SSA, PGS and VobSub tracks are extracted, their events are clipped and re-timed for each clip, and the results are written as standalone tracks:
 
 - PGS events become self-contained display sets.
-- VobSub entries get new SPU dates, PES timestamps and IDX entries.
+- VobSub entries get new SPU dates, PES timestamps and IDX entries. SPUs with several control sequences, color changes (`CHG_COLCON`) or no explicit stop are rewritten for each clip: the sequences before the cut merge into one, the later ones are re-timed, and every occurrence ends with an explicit stop. An output without events keeps the track with one empty SPU.
+- Subtitle codecs that RemuxForge cannot clip are cut by `mkvmerge` on their packets in the outputs that are cut, and copied as they are in the outputs that are not.
 - When an output is the unchanged full source, its subtitle tracks are copied as they are.
 
-Each output is assembled in a temporary folder next to its destination and moved into place only when it is complete. Before and after every output, the source is checked to confirm it has not changed. The status of each output is reported individually: done, skipped because it exists, failed, or cancelled.
+Secondary video tracks, such as an MJPEG cover, follow the clips like the audio.
+
+Each output is assembled in a hidden `.remuxforge-split-…` folder next to its destination and moved into place with a rename only when it is complete. Before and after every output, the source is checked to confirm it has not changed. The status of each output is reported individually: done, skipped because it exists, failed, or cancelled. A failed output does not stop the others; the log lists the failed ones at the end.
 
 ### Chapters
 
@@ -92,7 +111,7 @@ The result is written as Matroska chapter XML with a single edition.
 
 ### Joining parts
 
-**Join parts** concatenates complete files in order with `mkvmerge` append, without re-encoding. All parts must have the same track layout: the same number of tracks and, per track, the same type and codec, video dimensions, audio channels, sample rate and bit depth. Chapters are concatenated by shifting each part by the duration of the parts before it. When a part ends exactly where the next one has an opening chapter, the next part's chapter is used. The output is built in a temporary folder and moved into place after its track count and duration have been checked. Any `mkvmerge` warning fails the join. The proposed output name is the first part's name with suffixes such as `part1`, `cd1` or `disc1` removed.
+**Join parts** concatenates complete files in order with `mkvmerge` append, without re-encoding. Parts that are not MKV are remuxed into temporary MKV files first. All parts must have the same track layout: the same number of tracks and, per track, the same type and codec, video dimensions, audio channels and sample rate, plus the bit depth for lossless audio. MPEG-4 ASP video is rewritten with `dump_extra` so that each part's VOL header precedes every keyframe; a different quantization between parts, or an unreadable VOL, is reported as a warning. Chapters are concatenated by shifting each part by the duration of the parts before it. When a part ends exactly where the next one has an opening chapter, the next part's chapter is used. The output is built in a temporary folder and moved into place after its track count and duration have been checked. Any `mkvmerge` warning fails the join. The proposed output name is the first part's name with suffixes such as `part1`, `cd1` or `disc1` removed.
 
 ## Shared geometry bootstrap
 

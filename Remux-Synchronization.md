@@ -1,6 +1,6 @@
 # Remux synchronization
 
-Two releases of the same episode often differ in timing: a distributor logo at the start, a PAL transfer that runs 4% fast, or a TV cut with a scene missing in the middle. Synchronization is the part of Remux mode that lines the imported audio and subtitles up with the Source video.
+Two releases of the same episode often differ in timing: a distributor logo at the start, a PAL transfer that runs 4% fast, or a TV cut with a scene missing in the middle. Synchronization is the part of Remux that lines the imported audio and subtitles up with the Source video.
 
 The fields themselves are listed in [Remux wizard](Remux-Wizard). To edit an analysis result by hand, use the [EditMap editor](Remux-EditMap-Editor).
 

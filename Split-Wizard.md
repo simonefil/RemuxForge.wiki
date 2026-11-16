@@ -1,6 +1,6 @@
 # Split wizard
 
-Split turns one video file into several, or trims it. A disc with four episodes becomes four files; a recording with a long intro becomes the same recording without it. Video, audio, subtitles and chapters go into every part, and variable frame rate timing is preserved.
+The **Split** card of the home screen turns one video file into several, or trims it. A disc with four episodes becomes four files; a recording with a long intro becomes the same recording without it. Video, audio, subtitles and chapters go into every part, and variable frame rate timing is preserved.
 
 **Configure split** (`F2`) opens the wizard described on this page. It has five steps, and the help pane on the right explains the field under the mouse. The plan review and the file list that follow are on [Plan review and workspace](Split-Workspace).
 

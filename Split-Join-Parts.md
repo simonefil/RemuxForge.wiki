@@ -6,7 +6,7 @@
 
 ## Opening the window
 
-In Split mode, use **Join parts…** in the menu or **Join** in the toolbar. The files selected in the Split list are already in the window, in list order. The window works on its own: from the Split configuration it uses only **Destination folder** and **Overwrite existing files**.
+In the Split card, use **Join parts…** in the menu or **Join** in the toolbar. The files selected in the Split list are already in the window, in list order. The window works on its own: from the Split configuration it uses only **Destination folder** and **Overwrite existing files**.
 
 ## The list of parts
 

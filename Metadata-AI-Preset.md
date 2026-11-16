@@ -2,7 +2,7 @@
 
 **Create preset with AI** writes a [metadata preset](Metadata-Presets) from a plain-language request. An OpenAI model reads the metadata of the scanned files, builds the rules, and RemuxForge validates them and previews the result on every file before anything is saved or applied.
 
-The command sits in the toolbar of the [Metadata workspace](Metadata-Workspace). It is available once the input is scanned and AI is set up in [Settings](Settings#ai) with a ChatGPT account or an API key and a model.
+The command sits in the toolbar of the [Metadata workspace](Metadata-Workspace). It is available once the input is scanned and AI is set up in [Settings](Settings#ai) with a ChatGPT account or an API key. The model is chosen in the first step of the wizard.
 
 The wizard has five steps, shown in the dialog title.
 
@@ -18,7 +18,15 @@ Set the language of Italian audio tracks to ita, name them "Italiano" and make t
 
 Concrete requests give precise rules: name the languages, formats and titles involved, and say which track should win when several match.
 
-The line under the text box shows how many files are sent to the model and which model is in use. **Generate** starts the next steps.
+The line under the text box shows how many files are sent to the model. Below it:
+
+| Field | What it does |
+|---|---|
+| **Model:** | The model that writes the preset, from the models available to your account or key. **Refresh** reads the list again. |
+| **Reasoning:** | The reasoning level, from the levels the chosen model supports. Leave it empty to use the model's default. |
+| **Max rounds:** | How many requests the wizard can send to the model for one preset, from 1 to 50. Default 20. |
+
+The three values are saved and proposed again at the next generation. **Generate** starts the next steps; without a model it shows **Model missing**.
 
 ## 2. Reading files
 
@@ -32,7 +40,7 @@ The model works in rounds while the dialog shows what it is doing:
 2. It can query the files for more detail, for example the audio tracks of a given language.
 3. It submits a preset. RemuxForge validates it with the same checks as the preset editor; when something is wrong, the model receives the errors and submits a corrected preset.
 
-Each round is recorded in the Log tab, prefixed with `AI ·`. The number of rounds per generation is set by **Max rounds** in [Settings](Settings#ai). **Cancel** stops the generation; **Retry** starts it again with the same request and **Back** returns to the request to change it.
+Each round is recorded in the Log tab, prefixed with `AI ·`. The number of rounds per generation is set by **Max rounds** in the [Request](#1-request) step. **Cancel** stops the generation; **Retry** starts it again with the same request and **Back** returns to the request to change it.
 
 ## 4. Preview
 
@@ -72,4 +80,4 @@ The first time you connect an account or save a key, a consent dialog shows this
 
 - [Metadata presets](Metadata-Presets): reading and refining the generated rules
 - [Metadata workspace](Metadata-Workspace): analyzing and applying
-- [Settings](Settings#ai): connecting an account, choosing the model and Max rounds
+- [Settings](Settings#ai): connecting an account or an API key

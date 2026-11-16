@@ -1,18 +1,18 @@
 # Quick start
 
-Three short walkthroughs, one per mode. Each one takes you from an empty screen to finished files with the default settings. The other pages of this wiki explain every option in detail.
+Three short walkthroughs, one for each of the main tools: Remux, Split and Metadata. Each one takes you from an empty screen to finished files with the default settings. The other pages of this wiki explain every option in detail.
 
 Before you start, RemuxForge is running and **Settings ▸ Tool paths** shows `[OK]` for every tool: see [Deploy](Deploy).
 
-Switch mode with the buttons on the left edge of the window: **Remux**, **Split**, **Metadata**.
+RemuxForge opens on the home screen, with one card per tool. Click a card to open it; click **RemuxForge** in the top left corner to return to the home screen.
 
-![RemuxForge main window](images/interface-overview.png)
+![RemuxForge home](images/home-cards.png)
 
 ## Remux: add a dub or subtitles from another release
 
 You have the release you want to keep (**Source**) and a second release of the same episodes with the audio or subtitles you want (**Lang**). RemuxForge copies the chosen tracks from Lang into Source.
 
-1. Click **Remux**, then **Configure remux**. A guided window opens with six steps on the left.
+1. Open the **Remux** card, then press **Configure remux**. A guided window opens with six steps on the left.
 2. **Preset and mux type**: pick **Simple mux** when both releases are already in sync. Pick **Automatic sync** when the dub may start a little early or late; RemuxForge finds the offset by itself.
 3. Press **Next**. In **Files and matching**, choose **Source file or folder** and **Lang file or folder** with **Browse**. A folder works for a whole season.
 4. Press **Next**: RemuxForge reads the files and lists the pairs it found, Source next to Lang. Check that each episode has its partner.
@@ -28,7 +28,7 @@ More: [Remux wizard](Remux-Wizard) · [Remux workspace](Remux-Workspace) · [Rem
 
 You have one long video file, for example a disc with four episodes, and want one file per episode. The source can be MKV, MP4, AVI or M2TS; the episodes are always written as MKV.
 
-1. Click **Split**, then **Configure split**.
+1. Open the **Split** card, then press **Configure split**.
 2. **Source**: choose the file with **Browse**.
 3. **Cut**: pick how to split. **Episodes of N chapters** suits most discs: enter how many chapters make one episode. **Cut at set points** lets you type the times where each new episode begins.
 4. **File names**: type a naming scheme such as `Show.S01E{episode:02}` and set **Start numbering at** to the first episode number. **Name preview** shows the result.
@@ -41,7 +41,7 @@ More: [Split wizard](Split-Wizard) · [Plan review and workspace](Split-Workspac
 
 ## Metadata: fix titles, languages and flags across a library
 
-1. Click **Metadata**. Choose the **Input** folder with its folder button, tick **Subfolders** for a library organized in folders, and choose **Output**: **Overwrite** edits the files where they are.
+1. Open the **Metadata** card. Choose the **Input** folder with its folder button, tick **Subfolders** for a library organized in folders, and choose **Output**: **Overwrite** edits the files where they are.
 2. Press **Scan input** (`F5`). Every MKV appears with its tracks.
 3. Choose what to change:
    - pick a saved preset in the preset list, or press **Load preset...** (`F3`) to create one;
@@ -53,7 +53,14 @@ To rename the files themselves, press **Advanced rename** (`F11`).
 
 More: [Metadata workspace](Metadata-Workspace) · [Preset editor](Metadata-Presets) · [Create preset with AI](Metadata-AI-Preset) · [Advanced rename](Bulk-Rename)
 
+## Other tools
+
+- [Video→MKV](Video-to-MKV): turn MP4, AVI and TS files into MKV
+- [Track extraction](Track-Extraction): save audio and subtitles as separate files
+- [Add tracks](Add-Tracks): add a subtitle or audio file to each episode
+- [AI subtitle translation](Subtitle-Translation): translate the subtitles of a series
+
 ## Next
 
-- [Interface overview](Interface-Overview): menus, shortcuts and shared controls
+- [Interface overview](Interface-Overview): home, menus, shortcuts and shared controls
 - [Settings](Settings): tools, audio defaults, encoding profiles, AI

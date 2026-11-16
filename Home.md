@@ -1,20 +1,24 @@
 # ![icon](images/icon-48.png) RemuxForge wiki
 
-RemuxForge prepares MKV files for your library. It does three jobs:
+RemuxForge prepares MKV files for your library. The home screen shows one card per tool:
 
 - **Remux** adds the dub or the subtitles of another release to the release you keep, and lines them up even when the two versions have different speeds or different cuts.
 - **Split** cuts a file into episodes or parts, trims it, or joins parts into one file. Audio, subtitles and chapters follow every cut, and variable frame rate timing is preserved.
 - **Metadata** sets titles, languages, flags and tags across a whole library with reusable presets, edits single files by hand, chapters included, and renames files in bulk. You see every change before it is written.
+- **Video→MKV** turns MP4, AVI and TS files into MKV with the same tracks, without re-encoding.
+- **Track extraction** saves audio and subtitle tracks of MKV, MP4, AVI and TS files as separate files.
+- **Add tracks** adds an external audio or subtitle file to each video of a list, without re-encoding.
+- **AI subtitle translation** translates SRT, ASS and SSA subtitles of a series with a shared glossary, then lets you review every line.
 
 RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browser, in Docker, and from the command line. Desktop and WebUI share the same interface, which this wiki describes.
 
-![RemuxForge](images/interface-overview.png)
+![RemuxForge home](images/home-cards.png)
 
 ## Start here
 
 1. [Deploy](Deploy): download, install the helper tools, first start.
-2. [Quick start](Quick-Start): one short job in each mode.
-3. [Interface overview](Interface-Overview): window, menus, shortcuts.
+2. [Quick start](Quick-Start): one short job in each of the main tools.
+3. [Interface overview](Interface-Overview): home, cards, menus, shortcuts.
 
 ## Find a task
 
@@ -36,16 +40,24 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Have a preset written from a description | [Create preset with AI](Metadata-AI-Preset) |
 | Edit one file by hand, chapters included | [Manual edit](Metadata-Manual-Edit) |
 | Rename a folder of files | [Advanced rename](Bulk-Rename) |
+| Turn MP4, AVI or TS files into MKV | [Video→MKV](Video-to-MKV) |
+| Save the audio or subtitles of a video as separate files | [Track extraction](Track-Extraction) |
+| Add a subtitle or audio file to each episode | [Add tracks](Add-Tracks) |
+| Translate the subtitles of a series with AI | [AI subtitle translation](Subtitle-Translation) |
+| Build and approve the glossary of a translation | [Translation glossary](Subtitle-Translation-Glossary) |
+| Translate, review and export the subtitles | [Translation and review](Subtitle-Translation-Review) |
 | Change tools, audio quality, encoding profiles, AI | [Settings](Settings) |
 | Script RemuxForge | [CLI](CLI) |
 | Look up a language code, a codec name, a field | [Codec and language reference](Codec-and-Language-Reference) · [Metadata reference](Metadata-Reference) |
 | Solve a problem | [Troubleshooting](Troubleshooting) |
 | Learn how the analysis works, or build from source | [Internals](Internals) · [Development](Development) |
 
-## How every mode works
+## How Remux, Split and Metadata work
 
 ```
 Configure (F2)  →  Scan (F5)  →  Analyze  →  Process
 ```
 
 The wizard collects your choices, the scan lists the files, and the analysis shows what will happen to each one. Files are written only when you start processing, so every result can be checked first.
+
+Video→MKV, Track extraction and Add tracks are shorter: add the files with **Add files** (`F5`), choose where the results go, and start with `F10`. AI subtitle translation follows its own steps, from the project to the export: see [AI subtitle translation](Subtitle-Translation).

@@ -1,6 +1,6 @@
 # Remux wizard
 
-Remux combines two releases of the same content. **Source** is the release you keep: its video, and the audio and subtitle tracks you choose, go into the result. **Lang** is the release you take tracks from, for example a dub or a subtitle set. The result is:
+The **Remux** card of the home screen combines two releases of the same content. **Source** is the release you keep: its video, and the audio and subtitle tracks you choose, go into the result. **Lang** is the release you take tracks from, for example a dub or a subtitle set. The result is:
 
 **Source video + the Source tracks you keep + the tracks imported from Lang**
 

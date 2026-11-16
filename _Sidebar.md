@@ -29,6 +29,18 @@
 - [Manual edit](Metadata-Manual-Edit)
 - [Advanced rename](Bulk-Rename)
 
+## Tools
+
+- [Video→MKV](Video-to-MKV)
+- [Track extraction](Track-Extraction)
+- [Add tracks](Add-Tracks)
+
+## AI subtitle translation
+
+- [Projects and models](Subtitle-Translation)
+- [Glossary](Subtitle-Translation-Glossary)
+- [Translation and review](Subtitle-Translation-Review)
+
 ## Reference
 
 - [Settings](Settings)

@@ -1,6 +1,6 @@
 # Settings
 
-The **Settings** menu holds the options that apply to every job. In Remux mode it shows **Tool paths**, **AI**, **Audio**, **Advanced settings** and **Encoding profiles**; in Split and Metadata mode it shows **Tool paths** and **AI**. The settings are shared by all modes, so a change made in one mode applies everywhere.
+The **Settings** menu holds the options that apply to every job. In the Remux card it shows **Tool paths**, **AI**, **Audio**, **Advanced settings** and **Encoding profiles**; on the home screen and in the other cards it shows **Tool paths** and **AI**. The settings are shared by all cards, so a change made in one card applies everywhere.
 
 **Theme** and **Language** have their own menus in the menu bar.
 
@@ -27,21 +27,21 @@ When ffmpeg is missing, **[ Download ]** fetches a build for Windows or Linux an
 
 ![AI settings](images/settings-ai.png)
 
-**AI settings** connects RemuxForge to OpenAI for the [AI preset wizard](Metadata-AI-Preset) of Metadata mode.
+**AI settings** connects RemuxForge to OpenAI for [Create preset with AI](Metadata-AI-Preset) in the Metadata card and for [AI subtitle translation](Subtitle-Translation).
 
 | Field | What it does |
 |---|---|
 | **Status** | **Not configured**, **API key configured**, or **ChatGPT account connected** with the account name. |
 | **ChatGPT** | **Connect ChatGPT account** opens the OpenAI sign-in page; requests then count against your ChatGPT plan. **Disconnect** removes the connection. |
 | **API key** | An OpenAI API key, as an alternative to the account; requests then count against the key's credit. **Save** stores it, **Remove** deletes it. |
-| **Model** | The model to use. **Refresh** reads the models available to your account or key. |
-| **Max rounds** | How many requests the wizard can send to the model for one preset, from 1 to 50. Default 20. |
 
-The first time you connect an account or save a key, RemuxForge asks for consent and lists the data it sends to OpenAI, described in [What is sent to OpenAI](Metadata-AI-Preset#what-is-sent-to-openai). **Accept** enables the AI features.
+The models are chosen where they are used: **Model**, **Reasoning** and **Max rounds** in the first step of [Create preset with AI](Metadata-AI-Preset#1-request), and one model per phase in the **Models** window of [AI subtitle translation](Subtitle-Translation#models).
+
+The first time you connect an account or save a key, RemuxForge asks for consent and lists the data it sends to OpenAI, described in [What is sent to OpenAI](Metadata-AI-Preset#what-is-sent-to-openai). **Accept** enables the AI features. AI subtitle translation asks a consent of its own the first time it sends subtitles: see [AI subtitle translation](Subtitle-Translation#what-is-sent-to-openai).
 
 When the browser runs on a different device from RemuxForge, for example with RemuxForge in Docker on a server, the sign-in page cannot return to it by itself. After signing in, copy the address of the page that fails to load (it starts with `http://127.0.0.1:`) into **Address after login** and press **Complete**.
 
-The credentials, the model and **Max rounds** are saved as plain text in `ai-credentials.json` in the data folder. On macOS and Linux only your user can read the file.
+The credentials, the model, the reasoning level and **Max rounds** of the preset wizard, and the translation consent are saved as plain text in `ai-credentials.json` in the data folder. On macOS and Linux only your user can read the file.
 
 ## Audio
 
@@ -125,7 +125,9 @@ Contents:
 ```text
 .remux-forge/
 ├── appsettings.json           every setting on this page, plus the remux presets
-├── ai-credentials.json        AI connection, model and Max rounds
+├── ai-credentials.json        AI connection, preset wizard model and Max rounds
+├── translation-projects/      AI subtitle translation projects
+├── translation-jobs/          AI subtitle translations in progress or finished
 ├── presets/metadata/          Metadata presets
 ├── temp/                      intermediate files (the default temp folder)
 ├── deepanalysis-diagnostics/  Edit alignment diagnostics, when turned on

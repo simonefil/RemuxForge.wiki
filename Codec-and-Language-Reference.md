@@ -13,7 +13,9 @@ Language fields accept a language name, for example *Italian* or *Japanese*, or 
 | `ita` (ISO 639-2) | `ita` |
 | `it-IT` (IETF tag) | `ita` |
 
-The whole ISO 639-2 list is accepted. The most common codes:
+The CLI accepts the whole ISO 639-2 list. The language lists of the interface, with a search box, offer the languages in common use: `ara`, `bul`, `ces`, `dan`, `deu`, `ell`, `eng`, `enm`, `fin`, `fra`, `heb`, `hin`, `hrv`, `hun`, `ind`, `ita`, `jpn`, `kor`, `lat`, `msa`, `mul`, `nld`, `nor`, `pol`, `por`, `ron`, `rus`, `spa`, `srp`, `swe`, `tha`, `tur`, `ukr`, `und`, `vie`, `zho`, `zxx`. A value outside this list that is already set, for example in a saved preset, stays shown and selected.
+
+The most common codes:
 
 | Code | Language | Code | Language |
 |---|---|---|---|
@@ -44,7 +46,7 @@ Some languages have a second, bibliographic ISO 639-2 code: `ger`, `fre`, `chi`,
 
 ### IETF tags in Metadata
 
-Metadata mode also edits the `*_language_ietf` fields, which hold IETF tags such as `it`, `it-IT`, `en-US`, `pt-BR`. Some players read this field first, so it can be set separately from the ISO 639-2 language. See [Metadata reference](Metadata-Reference).
+The Metadata card also edits the `*_language_ietf` fields, which hold IETF tags such as `it`, `it-IT`, `en-US`, `pt-BR`. Some players read this field first, so it can be set separately from the ISO 639-2 language. See [Metadata reference](Metadata-Reference).
 
 ## Audio codec names
 

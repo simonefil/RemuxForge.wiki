@@ -1,6 +1,6 @@
 # Metadata workspace
 
-Metadata mode rewrites the descriptive data of `.mkv` files in bulk: track titles, languages and flags, the container title, Matroska tags, attachments such as covers, and track order. A [preset](Metadata-Presets) describes the changes as IF/THEN rules; the workspace scans a folder, simulates the preset on every file, shows the exact before and after, and writes the files when you apply.
+The **Metadata** card of the home screen rewrites the descriptive data of `.mkv` files in bulk: track titles, languages and flags, the container title, Matroska tags, attachments such as covers, and track order. A [preset](Metadata-Presets) describes the changes as IF/THEN rules; the workspace scans a folder, simulates the preset on every file, shows the exact before and after, and writes the files when you apply.
 
 Analysis and apply are two separate steps. **Analyze** computes every change without touching the files; **Apply** writes them.
 

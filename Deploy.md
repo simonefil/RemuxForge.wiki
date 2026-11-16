@@ -135,6 +135,8 @@ Open <http://localhost:5000> and pick your files under `/media`, the folder name
 
 ## 7. First start
 
+RemuxForge opens on the home screen, with one card per tool.
+
 1. Open **Settings ▸ Tool paths**. Every tool shows `[OK]` when RemuxForge has found it. For anything marked `[NOT FOUND]`, install the tool or choose its location with the folder button next to the field. FFmpeg also has a `[ Download ]` button on Windows and Linux.
 2. Choose your language from the **Language** menu (English or Italiano) and a look from the **Theme** menu. RemuxForge remembers both.
 

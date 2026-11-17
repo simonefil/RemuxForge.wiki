@@ -39,6 +39,7 @@ Main folders in `RemuxForge.Core`:
 | `Chapters/` | Chapter reading, timeline transforms and XML writing, shared by Split and Remux |
 | `Configuration/` | The settings service (remux presets included), validation, codec and language mapping |
 | `Localization/` | `AppText` and the `Resources/en.json` / `it.json` string tables |
+| `MediaCatalog/` | TheTVDB and TMDB API clients, episode matching, placeholders, the changes written from a match, cover download and the key settings |
 | `Media/` | Wrappers for ffmpeg, MediaInfo and MKVToolNix, frame access, geometry and timing |
 | `Metadata/` | Field and tag registries, expression engine, pipeline evaluator, execution service, preset service |
 | `Models/` | Data models; `Models/Config/Options.cs` holds the complete CLI parser |

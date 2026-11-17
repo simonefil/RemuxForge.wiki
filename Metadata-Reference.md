@@ -360,8 +360,10 @@ Setting `video_index`, `audio_index` or `subtitle_index` moves the track among t
 | `SOURCE` | Text | Container | Advanced | 50 |
 | `ORIGINAL_MEDIA_TYPE` | Text | Container | Advanced | 50 |
 | `ALBUM` | Text | Container | Advanced | 60 |
+| `TVDB2` | Text | Container | Advanced | 50 |
+| `TMDB` | Text | Container | Advanced | 50 |
 
-Every managed tag can be cleared. `LANGUAGE` values are normalized to ISO 639-2.
+Every managed tag can be cleared. `LANGUAGE` values are normalized to ISO 639-2. `TVDB`, `TVDB2` and `TMDB` hold the TheTVDB and TMDB identifiers written by [Match with TVDB / TMDB](Metadata-TVDB-TMDB#data-written).
 
 | Tag target | JSON `TagTarget` | Writes to |
 |---|---|---|

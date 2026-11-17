@@ -130,11 +130,9 @@ Starting a phase without its model shows **Model missing** with the phase to set
 
 ## What is sent to OpenAI
 
-The first **Analyse** or **Start translation** asks for consent with this text:
+RemuxForge sends OpenAI the text of the subtitles you add, the series/context field and the glossary built from them. During the analysis the model can run web searches about the series. No audio or video content is sent. Every request counts against your ChatGPT plan or your API key credit; a whole season, or several languages, can cost a lot, so with an API key set a spending limit in your OpenAI account first.
 
-> To translate subtitles, RemuxForge sends OpenAI the text of the subtitles you add, the series/context field and the glossary built from them. During the analysis the model can run web searches about the series. No audio or video content is sent. Every request counts against your ChatGPT plan usage or your API key credit, under OpenAI's terms.
-
-**Accept and analyse** or **Accept and translate** saves the consent, and the question does not come back.
+The consent is asked in [Settings](Settings#ai), every time you connect an account or save a key, in the **AI features and costs** dialog that covers presets and translation together.
 
 ## Moving a project to another machine
 

@@ -4,7 +4,7 @@ RemuxForge prepares MKV files for your library. The home screen shows one card p
 
 - **Remux** adds the dub or the subtitles of another release to the release you keep, and lines them up even when the two versions have different speeds or different cuts.
 - **Split** cuts a file into episodes or parts, trims it, or joins parts into one file. Audio, subtitles and chapters follow every cut, and variable frame rate timing is preserved.
-- **Metadata** sets titles, languages, flags and tags across a whole library with reusable presets, edits single files by hand, chapters included, and renames files in bulk. You see every change before it is written.
+- **Metadata** sets titles, languages, flags and tags across a whole library with reusable presets, fills titles, synopsis, IDs and covers from TheTVDB or TMDB, edits single files by hand, chapters included, and renames files in bulk. You see every change before it is written.
 - **Video→MKV** turns MP4, AVI and TS files into MKV with the same tracks, without re-encoding.
 - **Track extraction** saves audio and subtitle tracks of MKV, MP4, AVI and TS files as separate files.
 - **Add tracks** adds an external audio or subtitle file to each video of a list, without re-encoding.
@@ -39,14 +39,15 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Write the rules of a metadata batch | [Preset editor](Metadata-Presets) |
 | Have a preset written from a description | [Create preset with AI](Metadata-AI-Preset) |
 | Edit one file by hand, chapters included | [Manual edit](Metadata-Manual-Edit) |
-| Rename a folder of files | [Advanced rename](Bulk-Rename) |
+| Write episode titles, synopsis and cover from TheTVDB or TMDB | [Match with TVDB / TMDB](Metadata-TVDB-TMDB) |
+| Rename a folder of files, also after the episodes of a series | [Advanced rename](Bulk-Rename) |
 | Turn MP4, AVI or TS files into MKV | [Video→MKV](Video-to-MKV) |
 | Save the audio or subtitles of a video as separate files | [Track extraction](Track-Extraction) |
 | Add a subtitle or audio file to each episode | [Add tracks](Add-Tracks) |
 | Translate the subtitles of a series with AI | [AI subtitle translation](Subtitle-Translation) |
 | Build and approve the glossary of a translation | [Translation glossary](Subtitle-Translation-Glossary) |
 | Translate, review and export the subtitles | [Translation and review](Subtitle-Translation-Review) |
-| Change tools, audio quality, encoding profiles, AI | [Settings](Settings) |
+| Change tools, audio quality, encoding profiles, AI, TheTVDB and TMDB keys | [Settings](Settings) |
 | Script RemuxForge | [CLI](CLI) |
 | Look up a language code, a codec name, a field | [Codec and language reference](Codec-and-Language-Reference) · [Metadata reference](Metadata-Reference) |
 | Solve a problem | [Troubleshooting](Troubleshooting) |

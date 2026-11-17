@@ -74,7 +74,7 @@ The saved preset opens in the [preset editor](Metadata-Presets) (`F3`) like any 
 
 RemuxForge sends OpenAI your request and the data of the loaded files that the model needs to build the preset: file names, full paths, container and track metadata, and tags. The audio and video content stays on your machine. Requests count against your ChatGPT plan or your API key credit, under OpenAI's terms.
 
-The first time you connect an account or save a key, a consent dialog shows this list, and **Accept** enables the AI features. The connection and the stored credentials are described in [Settings](Settings#ai).
+Every time you connect an account or save a key, the **AI features and costs** dialog shows this list, together with what subtitle translation sends and a warning on costs; **Accept** goes on. The connection and the stored credentials are described in [Settings](Settings#ai).
 
 ## Next
 

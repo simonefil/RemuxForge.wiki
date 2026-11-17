@@ -1,6 +1,6 @@
 # Settings
 
-The **Settings** menu holds the options that apply to every job. In the Remux card it shows **Tool paths**, **AI**, **Audio**, **Advanced settings** and **Encoding profiles**; on the home screen and in the other cards it shows **Tool paths** and **AI**. The settings are shared by all cards, so a change made in one card applies everywhere.
+The **Settings** menu holds the options that apply to every job. In the Remux card it shows **Tool paths**, **AI**, **TVDB and TMDB**, **Audio**, **Advanced settings** and **Encoding profiles**; on the home screen and in the other cards it shows **Tool paths**, **AI** and **TVDB and TMDB**. The settings are shared by all cards, so a change made in one card applies everywhere.
 
 **Theme** and **Language** have their own menus in the menu bar.
 
@@ -37,11 +37,35 @@ When ffmpeg is missing, **[ Download ]** fetches a build for Windows or Linux an
 
 The models are chosen where they are used: **Model**, **Reasoning** and **Max rounds** in the first step of [Create preset with AI](Metadata-AI-Preset#1-request), and one model per phase in the **Models** window of [AI subtitle translation](Subtitle-Translation#models).
 
-The first time you connect an account or save a key, RemuxForge asks for consent and lists the data it sends to OpenAI, described in [What is sent to OpenAI](Metadata-AI-Preset#what-is-sent-to-openai). **Accept** enables the AI features. AI subtitle translation asks a consent of its own the first time it sends subtitles: see [AI subtitle translation](Subtitle-Translation#what-is-sent-to-openai).
+Every time you connect an account or save a key, RemuxForge shows **AI features and costs**: the data each AI feature sends to OpenAI ([presets](Metadata-AI-Preset#what-is-sent-to-openai) and [subtitle translation](Subtitle-Translation#what-is-sent-to-openai)), a warning that every request counts against your ChatGPT plan or your API key credit and that a translation can cost a lot, and the advice to set a spending limit on an API key. **Accept** goes on with the connection or the save; **Cancel** leaves the settings as they were.
 
 When the browser runs on a different device from RemuxForge, for example with RemuxForge in Docker on a server, the sign-in page cannot return to it by itself. After signing in, copy the address of the page that fails to load (it starts with `http://127.0.0.1:`) into **Address after login** and press **Complete**.
 
-The credentials, the model, the reasoning level and **Max rounds** of the preset wizard, and the translation consent are saved as plain text in `ai-credentials.json` in the data folder. On macOS and Linux only your user can read the file.
+The credentials, the model, the reasoning level and **Max rounds** of the preset wizard are saved as plain text in `ai-credentials.json` in the data folder. On macOS and Linux only your user can read the file.
+
+## TVDB and TMDB
+
+![TVDB and TMDB settings](images/settings-tvdb-tmdb.png)
+
+**TVDB and TMDB** holds the API keys used by [Match with TVDB / TMDB](Metadata-TVDB-TMDB) and by the TVDB / TMDB method of [Advanced rename](Bulk-Rename#tvdb--tmdb). RemuxForge has no keys of its own: each user enters theirs.
+
+| Field | What it does |
+|---|---|
+| **TheTVDB mode:** | How TheTVDB is read. It offers **API**. |
+| **TheTVDB API key:** | Your TheTVDB API key. |
+| **TMDB API key:** | Your TMDB API key, or the API Read Access Token shown in the same API settings of your account. |
+| **Default language:** | The language the search starts with. It starts as the interface language. |
+
+A saved key shows "Saved: type a new one to replace it". **Remove** empties the key, and **Save** stores the change; **Cancel** leaves the settings as they were.
+
+### Getting the keys
+
+Both keys are free, with attribution, which RemuxForge shows in **Help ▸ Info**: TheTVDB for projects with less than $50,000 of yearly revenue, TMDB for non-commercial use.
+
+- **TheTVDB**: sign in to [thetvdb.com](https://thetvdb.com), creating an account if you have none, then fill in the form at [thetvdb.com/api-information/signup](https://thetvdb.com/api-information/signup) with a project name and a description of the use. RemuxForge needs the key only, without a PIN.
+- **TMDB**: with a [themoviedb.org](https://www.themoviedb.org) account, open your account settings, follow the API link and register for a key, accepting the terms of use. TMDB suggests a desktop browser for the request. The same page shows the API Read Access Token, which RemuxForge accepts in place of the key.
+
+The settings are saved as plain text in `media-catalog-settings.json` in the data folder; on macOS and Linux only your user can read the file.
 
 ## Audio
 
@@ -126,6 +150,7 @@ Contents:
 .remux-forge/
 ├── appsettings.json           every setting on this page, plus the remux presets
 ├── ai-credentials.json        AI connection, preset wizard model and Max rounds
+├── media-catalog-settings.json  TheTVDB and TMDB keys, default language
 ├── translation-projects/      AI subtitle translation projects
 ├── translation-jobs/          AI subtitle translations in progress or finished
 ├── presets/metadata/          Metadata presets

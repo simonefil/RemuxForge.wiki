@@ -12,7 +12,7 @@ The home screen lists the cards in this order: **Remux**, **Split**, **Metadata*
 - The card you opened last carries the **Last used** badge.
 - A card with an operation in progress carries the **Running** badge. One operation runs at a time: while a card is working, the other cards stay closed until it finishes or you stop it.
 
-The menu bar of the home screen holds **Actions ▸ Stop**, **Settings** (**Tool paths**, **AI**), **Theme**, **Language** and **Help**.
+The menu bar of the home screen holds **Actions ▸ Stop**, **Settings** (**Tool paths**, **AI**, **TVDB and TMDB**), **Theme**, **Language** and **Help**.
 
 ## Inside a card
 
@@ -51,7 +51,7 @@ The tables below list the menus of Remux, Split and Metadata. The commands of th
 |---|---|
 | **File** | Clear · Configure remux (`F2`) |
 | **Actions** | Scan files (`F5`) · Analyze selected (`F6`) · Analyze all (`F7`) · Skip/Unskip (`F8`) · Process selected (`F9`) · Process all (`F10`) · Stop (`F12`) |
-| **Settings** | Tool paths · AI · Audio · Advanced settings · Encoding profiles |
+| **Settings** | Tool paths · AI · TVDB and TMDB · Audio · Advanced settings · Encoding profiles |
 
 ### Split
 
@@ -59,7 +59,7 @@ The tables below list the menus of Remux, Split and Metadata. The commands of th
 |---|---|
 | **File** | Clear · Split configuration (`F2`) |
 | **Actions** | Scan input (`F5`) · Analyze selected (`F6`) · Analyze all (`F7`) · Exclude from processing (`F8`) · Open in cut editor (`F4`) · Split selected (`F9`) · Split all (`F10`) · Join parts… · Stop (`F12`) |
-| **Settings** | Tool paths · AI |
+| **Settings** | Tool paths · AI · TVDB and TMDB |
 
 ### Metadata
 
@@ -67,9 +67,9 @@ The tables below list the menus of Remux, Split and Metadata. The commands of th
 |---|---|
 | **File** | Clear (`Ctrl+L`) · Load preset... (`F3`) |
 | **Actions** | Manual edit... (`F4`) · Scan input (`F5`) · Analyze (`F6`) · Apply selected (`F9`) · Apply all (`F10`) · Advanced rename (`F11`) · Stop (`F12`) |
-| **Settings** | Tool paths · AI |
+| **Settings** | Tool paths · AI · TVDB and TMDB |
 
-The Metadata toolbar also has **Create preset with AI**.
+The Metadata toolbar also has **Create preset with AI** and **From TVDB / TMDB…**.
 
 ### In every card
 
@@ -78,9 +78,9 @@ The Metadata toolbar also has **Create preset with AI**.
 | **Actions** | Stop (`F12`), also on the home screen |
 | **Theme** | The ten Radzen themes: Default, Dark, Humanistic, Humanistic Dark, Material, Material Dark, Software, Software Dark, Standard, Standard Dark |
 | **Language** | English · Italiano |
-| **Help** | Info (version, license, repository, website, Discord, runtime, platform) · Licenses (the licenses of RemuxForge and its main libraries) |
+| **Help** | Info (version, license, source code, website, Discord, TV and movie data, runtime, platform) · Licenses (the licenses of RemuxForge and its main libraries) |
 
-**Audio**, **Advanced settings** and **Encoding profiles** apply to the whole application and appear in the **Settings** menu of the Remux card. The other cards and the home screen show **Tool paths** and **AI**. All settings are described in [Settings](Settings).
+**Audio**, **Advanced settings** and **Encoding profiles** apply to the whole application and appear in the **Settings** menu of the Remux card. The other cards and the home screen show **Tool paths**, **AI** and **TVDB and TMDB**. All settings are described in [Settings](Settings).
 
 ![Actions menu](images/interface-menu-actions.png)
 

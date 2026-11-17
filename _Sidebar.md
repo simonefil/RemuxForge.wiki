@@ -27,6 +27,7 @@
 - [Preset editor](Metadata-Presets)
 - [Create preset with AI](Metadata-AI-Preset)
 - [Manual edit](Metadata-Manual-Edit)
+- [Match with TVDB / TMDB](Metadata-TVDB-TMDB)
 - [Advanced rename](Bulk-Rename)
 
 ## Tools

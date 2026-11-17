@@ -14,7 +14,7 @@ Analysis and apply are two separate steps. **Analyze** computes every change wit
 4. Select a file and read the **Pipeline simulation result**, or open **Simulation detail** for the full field-by-field view.
 5. Run **Apply selected** (`F9`) for the selected file or **Apply all** (`F10`) for every analyzed file.
 
-For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags, track order and chapters directly: see [Manual edit](Metadata-Manual-Edit). To rename the files themselves, use **Advanced rename** (`F11`): see [Advanced rename](Bulk-Rename).
+For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags, track order and chapters directly: see [Manual edit](Metadata-Manual-Edit). To fill titles, synopsis, IDs and cover from TheTVDB or TMDB, use **From TVDB / TMDB…**: see [Match with TVDB / TMDB](Metadata-TVDB-TMDB). To rename the files themselves, use **Advanced rename** (`F11`): see [Advanced rename](Bulk-Rename).
 
 ## Commands
 
@@ -23,6 +23,7 @@ For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags
 | **Clear** | `Ctrl+L` | Status bar | Empties the file list and opens the input picker. |
 | **Load preset...** | `F3` | **Preset** | Opens the [preset editor](Metadata-Presets). |
 | **Create preset with AI** | | Toolbar only | Opens the [AI wizard](Metadata-AI-Preset). Available once files are scanned and AI is set up in [Settings](Settings#ai). |
+| **From TVDB / TMDB…** | | Toolbar only | Opens [Match with TVDB / TMDB](Metadata-TVDB-TMDB) on the scanned files. Available once files are scanned. |
 | **Manual edit...** | `F4` | **Manual** | Opens the [manual editor](Metadata-Manual-Edit) on the selected file. |
 | **Scan input** | `F5` | **Scan** | Reads every `.mkv` in the input with MediaInfo. Other video files are ignored, and the log counts them. With no input set, it opens the path picker first. |
 | **Analyze** | `F6` | **Analyze** | Runs the active preset on every scanned file. |
@@ -142,5 +143,6 @@ To apply a preset from scripts, see [CLI](CLI).
 - [Metadata presets](Metadata-Presets): writing rules in the preset editor
 - [Create preset with AI](Metadata-AI-Preset): generating a preset from a description
 - [Manual edit](Metadata-Manual-Edit): editing one file by hand, including chapters
+- [Match with TVDB / TMDB](Metadata-TVDB-TMDB): writing the data of a series or a movie from TheTVDB or TMDB
 - [Advanced rename](Bulk-Rename): renaming the scanned files
 - [Metadata reference](Metadata-Reference): fields, operators, tags and functions

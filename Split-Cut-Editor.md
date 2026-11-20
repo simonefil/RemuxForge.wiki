@@ -10,7 +10,7 @@ This page describes every area and control. For the steps of a typical job, such
 
 Select a file in the Split file list, then use one of these:
 
-- **Cut editor** on the toolbar or in the shortcut bar, or **Open in cut editor** in the **Actions** menu (`F4`);
+- **Cut editor** on the toolbar, or **Open in cut editor** in the **Actions** menu (`F4`);
 - **Open in cut editor** in the row menu of the file (right-click, or `Enter`);
 - **Open in cut editor** on the entry of the file in the [plan review](Split-Workspace#plan-review).
 

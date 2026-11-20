@@ -110,7 +110,7 @@ Names the files after the episodes of a series or after a movie, from TheTVDB or
 | **Title:** | The matched series or movie, or **Not matched**. |
 | **Match…** | Opens the [Match with TVDB / TMDB](Metadata-TVDB-TMDB) dialog on the files of the rename. |
 
-**Match…** goes through the steps **Files**, **Search** and, for a series, **Matching**, described in [Match with TVDB / TMDB](Metadata-TVDB-TMDB); it has no preview and ends with **Use the match**. For a movie, clicking the result ends the match. Only the matched files are renamed; the others keep their name.
+**Match…** goes through the steps **Files**, **Search** and, for a series, **Episodes** and **Matching**, described in [Match with TVDB / TMDB](Metadata-TVDB-TMDB); it has no preview and ends with **Use the match**. For a movie, clicking the result ends the match. Only the matched files are renamed; the others keep their name.
 
 The template starts as `<Series> - S<Season:2>E<Episode:2> - <Title>.<Ext>`, or `<Title> (<Year>).<Ext>` after matching a movie. A template you have edited stays as it is when you match again.
 

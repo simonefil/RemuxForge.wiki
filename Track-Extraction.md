@@ -88,7 +88,7 @@ The Timed Text subtitles of MP4 files have no file format of their own: they are
 | **Next to the original** | In the folder of each video. |
 | **In a folder** | In the folder you type in **Folder** or choose with **Choose the folder**. |
 
-Each file is named `<video>.<language>.<extension>`, for example `Show.S01E01.ita.ac3`. A name already in use gets a suffix: `Show.S01E01.ita.2.ac3`, `Show.S01E01.ita.3.ac3`. Two Italian AC-3 tracks of the same video therefore become `Show.S01E01.ita.ac3` and `Show.S01E01.ita.2.ac3`. The **Output** column shows the planned names before you start.
+Each file is named `<video>.<language>.<extension>`, for example `Show.S01E01.ita.ac3`. A name already in use gets a suffix before the language: `Show.S01E01.2.ita.ac3`, `Show.S01E01.3.ita.ac3`. Two Italian AC-3 tracks of the same video therefore become `Show.S01E01.ita.ac3` and `Show.S01E01.2.ita.ac3`. The **Output** column shows the planned names before you start.
 
 With **In a folder**, **Extract** waits for a valid folder and the line under the options says what is missing.
 

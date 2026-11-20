@@ -9,7 +9,7 @@ This page covers the project list, the project settings and the models. The glos
 ## Before you start
 
 1. Open **Settings ▸ AI** and connect a ChatGPT account or save an OpenAI API key: see [Settings](Settings#ai).
-2. In the project, press **Models** and choose a model for each phase: see [Models](#models). No model is preset.
+2. Check the models in **Models**, see [Models](#models).
 
 ## The steps
 
@@ -17,14 +17,13 @@ An open project shows a step bar at the top:
 
 | Step | What happens |
 |---|---|
-| **Project** | Name, languages, context and files. |
-| **Glossary** | The model reads the episodes and proposes the glossary; you correct it and approve it. |
+| **Project** | Name, languages, context, AI review and files. **Analyse** starts the analysis. |
+| **Glossary** | The model reads the episodes and proposes the glossary; you correct it and approve it. **Approve** starts the translation. |
 | **Translation** | The model translates every file in blocks of lines, following the approved glossary. |
-| **New terms** | Recurring terms the model found during translation and that are not in the glossary: you choose how to render them. |
-| **Review** | The model rereads the translation and corrects errors of meaning; then you check the lines yourself. |
-| **Export** | RemuxForge writes the translated subtitle files. |
+| **Review** | The AI review rereads the translation, then you check the lines. **Approve** writes the translated subtitles. |
+| **Export** | RemuxForge writes the subtitle files again after your corrections. |
 
-A step becomes clickable when the project reaches it. When you open a project, it lands on the furthest step it has reached.
+The project stops where your decision is needed: on the glossary and on your review. A step becomes clickable when the project reaches it. When you open a project, it lands on the step it is waiting on.
 
 ## Project list
 
@@ -45,19 +44,20 @@ The card opens on **Translation projects**. Double-click a row, or select it and
 | **Project** | Nothing analyzed yet. |
 | **Analysis paused** | The glossary analysis was stopped and can be resumed. |
 | **Glossary** | Glossary proposed, waiting for your approval. |
-| **Glossary approved** | Ready to translate. |
-| **Translation** | The translation has started and is not running now. |
-| **Translating**, **New terms**, **AI review** | A phase is running. |
-| **Translated** | Translation done, waiting for the new terms or the AI review. |
+| **Glossary approved** | Approved, with the translation still to start. |
+| **Translating**, **AI review** | A phase is running. |
+| **Translation** | The translation has started and is not running now, for example with blocked files. |
+| **Translated** | Translation done, AI review not running. |
 | **Interrupted** | Stopped with **Stop**, or RemuxForge was closed while it worked. |
-| **Paused** | Stopped by the access, for example a usage limit. |
-| **To review** | Ready for your review and the export. |
+| **Paused** | Stopped by the access, for example a usage limit, or by an error. |
+| **To review** | Waiting for your review, or corrected by hand after the last export. |
+| **Exported** | Every subtitle file written. |
 
 | Command | Key | What it does |
 |---|---|---|
 | **New project** | `F5` | Creates an empty project and opens it. |
 | **Open** | | Opens the selected project. |
-| **Resume** | `F10` | Opens the selected project and resumes its stopped analysis or translation. |
+| **Resume** | `F10` | Opens the selected project and resumes its stopped analysis, translation or AI review. |
 | **Import project** | | Imports a project archive, see [Moving a project](#moving-a-project-to-another-machine). |
 | **Export project** | | Writes the selected project to an archive. |
 | **Delete** | | Deletes the selected project, after a confirmation. |
@@ -73,9 +73,7 @@ The card opens on **Translation projects**. Double-click a row, or select it and
 | **Project name** | The name shown in the list and used for the exported glossary and archive. It can change at any time. |
 | **Source** / **Target** | The language of the subtitles and the language to translate into, from the list of languages in common use. They lock once the analysis has started or a glossary is loaded. |
 | **Series/context** | Free text that gives the model the context: the series, its genre, the setting, anything that helps the translation. It can change at any time. |
-| **AI review** | **Targeted** rereads only the blocks with lines that need attention; **Full** rereads every block. It can change until the translation starts. See [AI review](Subtitle-Translation-Review#ai-review). |
-| **Access** | **ChatGPT account**, **API key** or **Not configured**, with five badges for what the access offers: **Web search**, **Reasoning**, **Temperature**, **Output limit**, **Cache key**. A green badge is available, a grey one is not. |
-| **Estimate** | Files, lines, calls and input tokens the analysis will use. |
+| **AI review** | **Full** has the model reread every block of the translation and is the default; **None** skips the AI review. It can change until the translation starts. See [AI review](Subtitle-Translation-Review#ai-review). |
 
 ### Files
 
@@ -87,9 +85,8 @@ The card opens on **Translation projects**. Double-click a row, or select it and
 | **Format** | SRT, ASS or SSA. |
 | **Encoding** | The character set of the file, see below. |
 | **Cues** | Lines to translate. |
-| **Excluded** | Lines left as they are, for example lines with only formatting, drawings or karaoke effects. |
-| **Groups** | Sentences that continue across several lines; each group is translated together. |
-| Bin | **Remove from the list**. |
+| **Excluded** | Lines left as they are, such as lines with only formatting or drawings and the text not to translate, see [What gets translated](#what-gets-translated). |
+| ✕ | **Remove from the list**. |
 
 A file with a byte order mark, or valid UTF-8, is read directly. For any other file choose its character set in **Encoding**, for example *Western European (windows-1252)*; until then the file shows **Not UTF-8: choose the encoding**. Other reasons a file is rejected:
 
@@ -107,6 +104,27 @@ The file list can change until the first **Analyse**: then it is fixed for the l
 
 **Clear list** (`Ctrl+L`) empties the file list before the analysis.
 
+## What gets translated
+
+The translated file is the source file with only the text in the source language translated.
+
+**Analyse** starts with the **Analysis** model recognizing the kind of the lines: in ASS and SSA files for each combination of style, actor and effect, in SRT files for each stretch repeated across the episodes, such as a recap or an opening.
+
+| Kind | What happens |
+|---|---|
+| Dialogue | Translated as spoken lines. |
+| Song | Translated as lyrics, keeping the meaning and the line breaks. |
+| Sign | On-screen text such as signs, titles, captions and notes, translated short. |
+| Not to translate | Text in another language, such as romaji or kanji lyrics, and the letters or syllables of an animated effect: left as it is. |
+
+In SRT files, outside the repeated stretches, a line with ♪ or ♫ is a song and the others are dialogue.
+
+A dialogue sentence that continues across several lines is translated as a whole and spread over the same lines, and the signs shown in between keep their own text.
+
+A stretch repeated across episodes, such as an opening, is translated once and copied into every file that has it.
+
+Animated text drawn in pieces, such as a title whose pieces move into place or a song drawn letter by letter, is translated once as a whole line. In the translated file the whole line takes the place of the pieces, with their position and look; the animation of the pieces is lost.
+
 ## Models
 
 ![Models](images/subtitle-translation-models.png)
@@ -115,16 +133,15 @@ The file list can change until the first **Analyse**: then it is fixed for the l
 
 | Phase | Difficulty | What the model does |
 |---|---|---|
-| **Analysis** | **High** | Reads the episodes, looks the series up on the web when the access allows it, and proposes the glossary: terms, characters, register and tone. A mistake here repeats in every translation. |
-| **Translation** | **Medium** | Translates the lines in blocks following the approved glossary, and reports the recurring terms it meets that are not in the glossary. It is the phase with the most calls. |
-| **New terms** | **Low** | After you confirm the [new terms](Subtitle-Translation-Review#new-terms), rewrites the lines that contain them with the chosen renderings. The renderings themselves are proposed by the **Translation** model. |
+| **Analysis** | **High** | Recognizes the kinds of the lines, reads the episodes, looks the series up on the web when the access allows it, and proposes the glossary: terms, characters, register and tone. A mistake here repeats in every translation. |
+| **Translation** | **Medium** | Translates the lines in blocks following the approved glossary. It is the phase with the most calls. |
 | **Review** | **High** | Rereads the translation and corrects errors of meaning. Choose one at least as capable as the translation model. |
 
-The **i** button next to each phase shows a short description of it. **Review** follows **Translation** until you change it.
+A new project starts with `gpt-6.1-sol` at **medium** for all three phases. When your access does not offer the model of a phase, the dialog leaves that phase empty and shows **Model missing**: choose another one.
 
 **Parallel files** sets how many files are translated at the same time, from 1 to 10. Default 2.
 
-**Save** stores the choice in the project. When the translation starts, the models and reasoning levels are fixed for that translation; **Parallel files** applies at every start and resume.
+**Save** stores the choice in the project. When the translation starts, the Translation and Review models and their reasoning levels are fixed for that translation; **Parallel files** applies at every start and resume.
 
 Starting a phase without its model shows **Model missing** with the phase to set, for example **Choose the Analysis step model in Models**.
 
@@ -136,7 +153,7 @@ The consent is asked in [Settings](Settings#ai), every time you connect an accou
 
 ## Moving a project to another machine
 
-**Export project** writes the project to a single archive, `<project name>.rf-translation.zip`, in a folder you choose. The archive holds the project, its glossary, every translation with its call log, the source subtitles of the translated files and the lines translated so far. It is available once the translation has started, when the translation is stopped or waiting for your review; in the project list and on the Translation, New terms, Review and Export steps. A name already in use gets a suffix.
+**Export project** writes the project to a single archive, `<project name>.rf-translation.zip`, in a folder you choose. The archive holds the project, its glossary, every translation with its call log, the source subtitles of the translated files and the lines translated so far. It is available once the translation has started, when the translation is stopped or waiting for your review and no file is blocked; in the project list and on the Translation, Review and Export steps. A name already in use gets a suffix.
 
 **Import project** (project list) reads an archive:
 
@@ -152,16 +169,15 @@ Projects live in the data folder described in [Settings](Settings#data-and-envir
 
 ## Commands
 
-Each step has its own commands in the toolbar, the menus and the shortcut bar.
+Each step has its own commands in the toolbar and in the menus.
 
 | Step | Commands |
 |---|---|
 | Project list | **New project** (`F5`) · **Open** · **Resume** (`F10`) · **Import project** · **Export project** · **Delete** |
 | Project | **Add files** (`F5`) · **Analyse** (`F10`) · **Import glossary** · **Export glossary** · **Models** · **Clear list** (`Ctrl+L`) · **Next** |
 | Glossary | **Approve** · **Export glossary** · **Next** · **Resume** or **Retry** (`F10`) after a stopped analysis |
-| Translation | **Start translation**, **Resume** or **Retry** (`F10`) · **Export project** |
-| New terms | **Confirm and continue** (`F10`) · **Export project** |
-| Review | **Resume** or **Retry** (`F10`) after a stopped review · **Next** · **Export project** |
+| Translation | **Resume** or **Retry** (`F10`) after a stopped translation · **Export project** |
+| Review | **Approve** · **Resume** or **Retry** (`F10`) after a stopped AI review · **Export project** |
 | Export | **Export subtitles** (`F10`) · **Export glossary** · **Export project** |
 
 **Project list** returns from an open project to the list. **Stop** (`F12`) stops the running phase in every step. While a phase runs, the other cards of the home screen stay closed.
@@ -169,4 +185,4 @@ Each step has its own commands in the toolbar, the menus and the shortcut bar.
 ## Next
 
 - [Translation glossary](Subtitle-Translation-Glossary): analysis, glossary, approval
-- [Translation and review](Subtitle-Translation-Review): translation, new terms, review, export
+- [Translation and review](Subtitle-Translation-Review): translation, review, export

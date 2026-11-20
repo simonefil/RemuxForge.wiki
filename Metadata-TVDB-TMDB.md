@@ -18,8 +18,9 @@ Without the key of its source, the search shows **Search failed** with "TheTVDB 
 2. Press **From TVDB / TMDB…**. The button is enabled once the list has files and no operation is running.
 3. **Files**: tick the files of the title.
 4. **Search**: choose source, type, title and language, press **Search**, then click the right result.
-5. **Matching** (series only): check which episode goes in each file.
-6. **Preview**: set the **Title template:**, check the changes of each file, press **Apply**.
+5. **Episodes** (series only): choose the seasons, load their episodes and untick those you do not want.
+6. **Matching** (series only): check which episode goes in each file.
+7. **Preview**: set the **Title template:**, check the changes of each file, press **Apply**.
 
 The steps are shown as numbered badges at the top of the dialog. **Back** returns to the previous step, **Close** leaves without writing anything.
 
@@ -36,20 +37,34 @@ For a movie, tick one file only: with more, clicking a movie result shows "One m
 | Field | What it does |
 |---|---|
 | **Source:** | **TheTVDB** or **TMDB**. |
-| **Type:** | **TV series / anime** or **Movie**. With **Movie** the dialog has no Matching step. |
+| **Type:** | **TV series / anime** or **Movie**. With **Movie** the dialog has no Episodes and Matching steps. |
 | **Title:** | The text to search. The field starts empty. |
 | **Year:** | Optional. Narrows the search to titles that started, or came out, in that year. |
 | **Language:** | The language of titles and synopses. It starts from the **Default language:** of the settings. |
 
 **Search** lists the results with **Title**, **Original title**, **Year** and **Overview**. "No results" appears as a notification when nothing matches. On TheTVDB, the titles whose name, translation or alias contains the searched text come first.
 
-Click a result to load it. A series loads every episode, with the bar "Episodes loaded: {0} of {1}" and **Cancel** to stop and go back to the search. A movie goes straight to the preview.
+Click a result to load it. A series loads its list of seasons and opens **Episodes**. A movie goes straight to the preview.
 
 Texts missing in the chosen language are taken in English. When TheTVDB does not offer the chosen language at all, the texts are in English.
 
-## 3. Matching
+## 3. Episodes
 
-The left column lists the ticked files in path order, the right column the episodes of the series in season and episode order, as `S01E01 — Title — first aired date`. Rows without a file read **No file**; the specials (season 0) are at the bottom.
+| Field | What it does |
+|---|---|
+| **Seasons:** | The seasons whose episodes are loaded; choose one or more. **Specials** is season 0. |
+
+The seasons named by `SxxEyy` in the ticked file names start chosen; otherwise none is chosen.
+
+**Load episodes** reads the episode list of the chosen seasons, with **Cancel** to stop and go back to the season choice.
+
+The list shows the episodes as `S01E01 — Title — first aired date`, all ticked. Untick the episodes to leave out of the match. Changing **Seasons:** clears the list until you press **Load episodes** again.
+
+**Next** is available once at least one episode is ticked. It reads the details of the ticked episodes, such as people and translated texts, with the bar "Episodes loaded: {0} of {1}" and **Cancel** to go back to the list, then opens the matching with the ticked episodes.
+
+## 4. Matching
+
+The left column lists the ticked files in path order, the right column the ticked episodes in season and episode order, as `S01E01 — Title — first aired date`. Rows without a file read **No file**; the specials (season 0) are at the bottom.
 
 The first pairing is automatic:
 
@@ -68,7 +83,7 @@ To correct it:
 
 A file with **No episode** is left out. **Next** opens the preview of the matched files.
 
-## 4. Preview
+## 5. Preview
 
 ![Preview of the changes of one episode](images/metadata-tvdb-preview.png)
 

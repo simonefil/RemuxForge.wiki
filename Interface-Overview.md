@@ -26,7 +26,6 @@ The menu bar of the home screen holds **Actions ▸ Stop**, **Settings** (**Tool
 | **Work area** | The content of the card. In Remux, Split and Metadata it is the list of files or episodes on the left and the **Detail** panel of the selected row on the right; drag the divider to resize them. In a window narrower than 1000 pixels the two are stacked. The columns of the lists follow the width of their pane, without horizontal scrolling: a text that does not fit ends with an ellipsis and shows in full when you point at it. After you resize a column by hand, the list can scroll sideways again. |
 | **Log** | Every step of the current operation, including the exact commands sent to MKVToolNix and FFmpeg. You can select and copy the text. Long lines wrap. Drag the divider above it to make it taller. |
 | **Progress** | Two bars: **Global** for the whole batch, and **Episode** or **File** for the current item. When nothing runs it shows **Ready** and **No operation running**. |
-| **Shortcut bar** (bottom) | The commands of the card with their keys. Each entry is also a button. |
 
 Each card keeps its own file list, settings and log while you go back home and open another card.
 

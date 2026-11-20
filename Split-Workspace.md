@@ -61,7 +61,7 @@ Buttons at the bottom:
 | **Analyze selected** (`F6`) / **Analyze all** (`F7`) | Rebuilds the plan of the selected files or of all files. |
 | **Exclude from processing** (`F8`) | Leaves the selected files out of the split; the same command includes them again. |
 | **Split selected** (`F9`) / **Split all** (`F10`) | Creates the files. |
-| **Open in cut editor** (`F4`) | Opens the selected file in the [Cut editor](Split-Cut-Editor). On the toolbar and in the shortcut bar it reads **Cut editor**. |
+| **Open in cut editor** (`F4`) | Opens the selected file in the [Cut editor](Split-Cut-Editor). On the toolbar it reads **Cut editor**. |
 | **Join parts…** | Opens [Join parts](Split-Join-Parts). |
 | **Stop** (`F12`) | Stops after the current safe point. |
 

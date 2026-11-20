@@ -20,7 +20,7 @@ For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags
 
 | Command | Key | Toolbar | What it does |
 |---|---|---|---|
-| **Clear** | `Ctrl+L` | Status bar | Empties the file list and opens the input picker. |
+| **Clear** | `Ctrl+L` | Menu only | Empties the file list and opens the input picker. |
 | **Load preset...** | `F3` | **Preset** | Opens the [preset editor](Metadata-Presets). |
 | **Create preset with AI** | | Toolbar only | Opens the [AI wizard](Metadata-AI-Preset). Available once files are scanned and AI is set up in [Settings](Settings#ai). |
 | **From TVDB / TMDB…** | | Toolbar only | Opens [Match with TVDB / TMDB](Metadata-TVDB-TMDB) on the scanned files. Available once files are scanned. |

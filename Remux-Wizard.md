@@ -35,7 +35,7 @@ The bar at the bottom of the wizard shows the active preset and marks it **modif
 - **Update** saves the changes into the active preset.
 - **Save as…** creates a new preset with a name you choose.
 
-Presets work with **By rules** track selection; with **Advanced batch selection** the two buttons are grayed out. Presets are saved in the RemuxForge settings file, `appsettings.json`, and travel with it.
+Presets work with **By rules** track selection; with **Advanced batch selection** the two buttons are grayed out. Presets are saved in the RemuxForge settings file, `appsettings.json`, and travel with it. A preset saved with the earlier FrameSync mux type loads as **Automatic sync**, with **Check for a constant delay first** on.
 
 ## 2. Files and matching
 

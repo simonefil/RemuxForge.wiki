@@ -115,7 +115,7 @@ The result is written as Matroska chapter XML with a single edition.
 
 ## Shared geometry bootstrap
 
-FrameSync, Deep Analysis and Speed correction first establish how the two pictures relate in space, and only then measure time. A different scan, crop, pixel aspect ratio or small shift is therefore measured as geometry, and the timing analysis starts from aligned pictures.
+FrameSync and Deep Analysis first establish how the two pictures relate in space, and only then measure time. A different scan, crop, pixel aspect ratio or small shift is therefore measured as geometry, and the timing analysis starts from aligned pictures.
 
 1. **Coded geometry.** `ffmpeg` reports coded size, SAR and DAR for both files.
 2. **Active picture.** An explicit **Source crop** / **Lang crop** (`L:R:T:B`) is used when one is set. Otherwise 24 native-resolution frames spread across each file are analyzed:
@@ -130,7 +130,17 @@ SIFT answers only the spatial question: which pixels show the same picture. Timi
 
 ## FrameSync
 
-FrameSync measures **one constant offset**. After the bootstrap, it compares horizontal and vertical 64-bit dHashes, computed on the common viewport at each frame's real presentation timestamp.
+FrameSync measures **one constant offset**. It runs inside Automatic sync as the constant delay check (`--constant-delay-first` in the CLI), before Deep Analysis, and decides how each episode continues:
+
+| Outcome | Episode |
+|---|---|
+| Accepted: enough agreeing checkpoints and enough confidence (below) | The offset becomes the delay. Deep Analysis does not run, and the record is marked as resolved with a constant delay |
+| Not conclusive: checkpoints missing or in disagreement, unsupported initial candidate, video information unreadable, episode shorter than `FrameSync.MinDurationMs` (10 s), geometry rejected | Deep Analysis runs as usual; the FrameSync result stays in the record for the report |
+| Operational error: an exception, such as an FFmpeg failure, or an invalid stretch factor | The episode ends in error and Deep Analysis does not run |
+
+A cancellation between the two stages stops the episode before Deep Analysis starts.
+
+After the bootstrap, it compares horizontal and vertical 64-bit dHashes, computed on the common viewport at each frame's real presentation timestamp.
 
 ### Initial candidate
 
@@ -199,17 +209,12 @@ The finished map is accepted only when its operations keep enough of the file al
 
 ## Speed correction
 
-Speed correction applies a **known** playback ratio. The user selects it from the Speed correction list in the wizard, which offers the twelve directional conversions between 23.976, 24, 25 and 29.97 fps. The CLI accepts any positive decimal or `a/b` fraction through `--stretch-factor`. The ratio always comes from that choice; RemuxForge never derives it from frame-rate metadata, because VFR, bobbed video and soft telecine can report different rates for material that plays at the same speed.
+Speed correction applies a **known** playback ratio, and only with Automatic sync (`-da` in the CLI). The user selects it from the Speed correction list in the wizard, which offers the twelve directional conversions between 23.976, 24, 25 and 29.97 fps. The CLI accepts any positive decimal or `a/b` fraction through `--stretch-factor`. The ratio always comes from that choice; RemuxForge never derives it from frame-rate metadata, because VFR, bobbed video and soft telecine can report different rates for material that plays at the same speed.
 
-With the ratio fixed, Speed correction finds the offset:
+The ratio scales the language timestamps in both stages of Automatic sync:
 
-1. The geometry bootstrap runs.
-2. Frames are sampled once per second, from the first 5 minutes of the source and the first 6¼ minutes of the language file.
-3. SIFT matches every source sample against every language sample. Each accepted pair gives an offset under the requested ratio.
-4. The offsets are clustered in 250 ms bins. The winning cluster needs at least five distinct source anchors and five distinct language anchors, spread over enough of the sampled time.
-5. Its median is the delay.
-
-When Deep Analysis is enabled, the ratio goes to Deep Analysis as its stretch factor instead. When Speed correction succeeds, it supplies the delay, so FrameSync is skipped.
+- the constant delay check measures its audio candidate and its checkpoint windows with the ratio applied, so an accepted offset is constant in the source time domain, and the ratio is stored as the episode's stretch;
+- Deep Analysis applies it to the language timestamps and stores it as the EditMap stretch factor.
 
 The ratio is rendered onto the imported language audio as an FFmpeg `atempo` chain. One `atempo` stage covers 0.5 to 2.0, so larger changes are expressed as several stages whose product is the required tempo. A ratio within 0.0001 of 1.0 is the identity and produces no filter. Subtitles receive the same ratio through `mkvmerge --sync`. The video stream is copied unchanged.
 
@@ -221,8 +226,10 @@ Before anything is encoded, a plan is built for every audio track. The preview, 
 
 1. **Source fill has work** on it.
 2. It is an imported language track and the EditMap has operations.
-3. It is an imported language track and needs a stretch, a residual audio offset, or the mandatory conversion that Speed correction and Deep Analysis require.
+3. It is an imported language track and needs a stretch, a residual audio offset, or the mandatory conversion that Automatic sync requires with **Lang only** or **All**.
 4. The generic conversion selected with **Process audio** (Lang only or All) and the target format calls for it.
+
+With **Only where needed** (`--audio-scope needed`), the imported language tracks are left out of the generic conversion and of the mandatory one. Each one is still planned for every episode, and rule 1, 2 or 3 renders it when the episode has source-fill work, EditMap operations, a stretch or a residual audio offset. Otherwise it is copied unchanged and the log reports that it does not need rewriting in that episode.
 
 The detail panel's `AUDIO PROCESSING` section shows the outcome for each track, for example `codec conversion`, `deep edit-map`, `mandatory Speed/Deep conversion`, `audio stretch materialized: factor F, ratio R, FFmpeg tempo T`, `already compatible with configured audio processing` or `source-fill configured, no fill above threshold`.
 
@@ -265,7 +272,7 @@ The **Fill volume** (-12 to +12 dB) applies to the start and end fill, and is wr
 
 ## Subtitle canvas rewrite
 
-**Adapt subtitle canvas** rewrites imported subtitle coordinates so they fit the Source picture. The transform is built from the geometry that FrameSync or Deep Analysis measured: the canvas sizes, the crop (manual, then detected black borders), and the bootstrap's scale and translation. The option is available with **Automatic sync** and **Edit alignment**, which measure that geometry. When the two canvases already line up, the track is left as it is.
+**Adapt subtitle canvas** rewrites imported subtitle coordinates so they fit the Source picture. The transform is built from the geometry that FrameSync or Deep Analysis measured: the canvas sizes, the crop (manual, then detected black borders), and the bootstrap's scale and translation. The option is available with **Automatic sync**, which measures that geometry. When the two canvases already line up, the track is left as it is.
 
 Each imported PGS, ASS/SSA or VobSub track is processed on its own:
 
@@ -308,17 +315,17 @@ The result is muxed as chapter XML and the Source chapters are left out. The log
 
 A remux preset stores the reusable part of a configuration:
 
-- the mux type (**Simple mux**, **Automatic sync** or **Edit alignment**);
+- the mux type (**Simple mux** or **Automatic sync**);
 - the matching rules;
 - the track rules (languages to import, codecs, Source tracks to keep, subtitle-only and audio-only);
-- the synchronization settings: speed factor, delays and analysis crops;
+- the synchronization settings: **Check for a constant delay first**, speed factor, delays and analysis crops;
 - subtitle canvas and chapter options;
 - audio processing and source fill;
 - the encoding profile name.
 
 Folders, the overwrite choice, and per-file track selections stay with the current job. Presets are saved in `appsettings.json` in the configuration folder. Names are unique, ignoring case. Saves and deletions are written to disk atomically, and the previous list is restored if writing fails.
 
-Loading a preset asks for confirmation and keeps the current job's folders and output policy. It then re-applies the mux type, which resets the settings that do not fit that type: manual delays for the two analysis types, and crop, canvas and speed for Simple mux. Track selection returns to **By rules**. **Advanced batch selection** groups tracks across every pair by side, type, language, codec, channels, flags and title, and turns the chosen groups into explicit per-pair track IDs. Those IDs belong to the files at hand, so presets are saved from the rule-based mode.
+Loading a preset asks for confirmation and keeps the current job's folders and output policy. It then re-applies the mux type, which resets the settings that do not fit that type: manual delays for Automatic sync, and crop, canvas, speed, the constant delay check and **Only where needed** for Simple mux. A preset saved without the constant delay check field loads with the check on. Track selection returns to **By rules**. **Advanced batch selection** groups tracks across every pair by side, type, language, codec, channels, flags and title, and turns the chosen groups into explicit per-pair track IDs. Those IDs belong to the files at hand, so presets are saved from the rule-based mode.
 
 ## Metadata pipeline
 
@@ -400,7 +407,6 @@ The loop runs for up to 20 rounds by default (configurable from 1 to 50). The wi
 |---|---|
 | SIFT feature matching and RANSAC in the geometry bootstrap | Selected backend (OpenCV on CPU, or the RemuxForge Vulkan pipelines) |
 | Deep Analysis dHash extraction, duration scans and coverage anchoring | Selected backend |
-| Speed correction SIFT matrix | Selected backend |
 | FrameSync checkpoint and search windows, Deep viewport calibration | CPU |
 
 Selecting Vulkan runs a probe that creates a device and the SIFT pipeline, and the dialog shows the device name. A job uses exactly the backend that is configured: an unavailable backend stops the analysis with an error. The Vulkan shaders are compiled at build time, and each one is checked against its manifest hash when it is loaded (see [Development](Development)).

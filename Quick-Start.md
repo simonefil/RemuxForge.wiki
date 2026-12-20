@@ -13,11 +13,11 @@ RemuxForge opens on the home screen, with one card per tool. Click a card to ope
 You have the release you want to keep (**Source**) and a second release of the same episodes with the audio or subtitles you want (**Lang**). RemuxForge copies the chosen tracks from Lang into Source.
 
 1. Open the **Remux** card, then press **Configure remux**. A guided window opens with six steps on the left.
-2. **Preset and mux type**: pick **Simple mux** when both releases are already in sync. Pick **Automatic sync** when the dub may start a little early or late; RemuxForge finds the offset by itself.
+2. **Preset and mux type**: pick **Simple mux** when both releases are already in sync. Pick **Automatic sync** when the dub may start a little early or late, or has scenes cut or added; RemuxForge finds the offset by itself.
 3. Press **Next**. In **Files and matching**, choose **Source file or folder** and **Lang file or folder** with **Browse**. A folder works for a whole season.
 4. Press **Next**: RemuxForge reads the files and lists the pairs it found, Source next to Lang. Check that each episode has its partner.
 5. In **Tracks**, choose **Languages to import**, for example Italian. Leave the other fields empty to keep every Source track.
-6. Press **Next** through **Synchronization** and **Processing**: the defaults are fine.
+6. Press **Next** through **Synchronization** and **Processing**: the defaults are fine. With **Automatic sync**, **Processing** also asks for an **Audio format**, for example FLAC.
 7. In **Output and summary**, choose a **Destination folder**, check the summary and press **Confirm and scan**.
 8. The episode list fills in. Press **Analyze all** (`F7`), then click an episode and read **FINAL RESULT** in the **Detail** panel on the right: it lists the tracks of the finished file.
 9. Press **Process all** (`F10`). The new files appear in the destination folder.

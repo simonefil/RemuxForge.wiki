@@ -33,7 +33,7 @@ Main folders in `RemuxForge.Core`:
 | `Analysis/FrameSync/` | FrameSync: measures one constant offset, and writes its diagnostics |
 | `Analysis/Deep/`, `Analysis/Edit/` | Deep Analysis: signal extraction, geometry, global offset solver, boundary and duration refinement, coverage verification, EditMap composition |
 | `Analysis/Features/` | SIFT matchers, on OpenCV (CPU) and on Vulkan |
-| `Analysis/Speed/` | Speed correction |
+| `Analysis/Speed/` | Speed correction factor parsing |
 | `Ai/` | AI preset generation for Metadata mode: context builder, tools, OpenAI Responses client, credentials and OAuth |
 | `Audio/` | The audio processing planner and renderer |
 | `Chapters/` | Chapter reading, timeline transforms and XML writing, shared by Split and Remux |
@@ -67,8 +67,9 @@ dotnet build RemuxForge.Cli -c Release
 # WebUI
 dotnet build RemuxForge.Web -c Release
 
-# Docker image
+# Docker images: WebUI and CLI
 docker build -t remuxforge .
+docker build -f Dockerfile.cli -t remuxforge-cli .
 ```
 
 To build the shaders with debug information, add `-p:VulkanShaderDebug=true`. This switches `glslc` from `-O` to `-O0 -g`.
@@ -85,14 +86,16 @@ At runtime, the shader loader checks each SPIR-V module against its manifest has
 
 ### Docker image
 
-The `Dockerfile` builds in `mcr.microsoft.com/dotnet/sdk:10.0-resolute`, with `glslc` and `spirv-tools` installed. It runs on `mcr.microsoft.com/dotnet/aspnet:10.0`. The runtime image:
+The `Dockerfile` builds the WebUI in `mcr.microsoft.com/dotnet/sdk:10.0-resolute`, with `glslc` and `spirv-tools` installed. It runs on `mcr.microsoft.com/dotnet/aspnet:10.0-resolute`. The runtime image:
 
-- installs `mkvtoolnix`, `mediainfo`, `libvulkan1` and `mesa-vulkan-drivers`;
-- adds the BtbN ffmpeg/ffprobe build from the 9.0 branch;
+- installs `mkvtoolnix`, `mediainfo`, `libvulkan1`, `mesa-vulkan-drivers`, `libva2`, `libva-drm2` and `intel-media-va-driver-non-free`;
+- adds the BtbN ffmpeg/ffprobe build from the 9.1 branch;
 - sets `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data`;
 - exposes port 5000.
 
-Pass `--build-arg VERSION=x.y.z` to stamp the version. `docker-compose.yml` runs the published `draknodd/remuxforge:latest` image, with `/srv` mounted on `/data` and `/media` mounted on `/media`.
+`Dockerfile.cli` builds the CLI with the same SDK image, published framework-dependent for `linux-x64`, and runs it on `mcr.microsoft.com/dotnet/runtime:10.0-resolute` with the same packages and ffmpeg build. It sets `REMUXFORGE_DATA_DIR=/data` and `STOPSIGNAL SIGINT`, so `docker stop` reaches the CLI's cancellation handler, and its entry point is the CLI itself.
+
+Pass `--build-arg VERSION=x.y.z` to either file to stamp the version. `docker-compose.yml` runs the published `draknodd/remuxforge:latest` image, with `/srv` mounted on `/data` and `/media` mounted on `/media`.
 
 ## Publish
 

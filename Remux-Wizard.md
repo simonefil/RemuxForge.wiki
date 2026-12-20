@@ -4,7 +4,7 @@ The **Remux** card of the home screen combines two releases of the same content.
 
 **Source video + the Source tracks you keep + the tracks imported from Lang**
 
-Source and Lang can be MKV, MP4, AVI or M2TS files (`.mkv`, `.mp4`, `.m4v`, `.avi`, `.m2ts`, `.mts`, `.ts`), in any combination. RemuxForge remuxes a file that is not MKV into a temporary MKV in its temp folder when the analysis compares the pictures (Automatic sync, Edit alignment, speed correction) and again when it writes the result, and deletes it at the end of each step: keep free space there for a copy of the non-MKV files of the largest pair, Source and Lang together. The result is always an MKV file.
+Source and Lang can be MKV, MP4, AVI or M2TS files (`.mkv`, `.mp4`, `.m4v`, `.avi`, `.m2ts`, `.mts`, `.ts`), in any combination. RemuxForge remuxes a file that is not MKV into a temporary MKV in its temp folder when Automatic sync compares the pictures and again when it writes the result, and deletes it at the end of each step: keep free space there for a copy of the non-MKV files of the largest pair, Source and Lang together. The result is always an MKV file.
 
 **Configure remux** (`F2`) opens the wizard described on this page. It has six steps. The first two are always open; the others unlock after step 2 has read the files. The help pane on the right explains the field under the mouse.
 
@@ -17,15 +17,14 @@ For the reasons behind the synchronization choices, read [Remux synchronization]
 | Field | What it does |
 |---|---|
 | **Remux preset** | Lists your saved presets. **Load preset** applies the chosen one after a confirmation; **Delete** removes it from the list. |
-| **Mux type** | Three cards that decide how Lang lines up with Source. |
+| **Mux type** | Two cards that decide how Lang lines up with Source. |
 
-The three mux types:
+The two mux types:
 
 | Card | Use it when |
 |---|---|
 | **Simple mux**: Merge tracks with the delays you set | The two releases are already in sync, or you know the offset in milliseconds. |
-| **Automatic sync**: Finds and fixes the constant delay between the two versions on its own (FrameSync) | The dub starts a bit earlier or later, by the same amount through the whole episode. It also handles PAL/NTSC speed differences. |
-| **Edit alignment**: Realigns versions with cuts or added and removed scenes (Deep Analysis) | One release has scenes cut, added or moved compared with the other. |
+| **Automatic sync**: Finds the constant delay or realigns versions with cuts and different scenes | The dub starts earlier or later, or one release has scenes cut, added or moved compared with the other. It also handles PAL/NTSC speed differences. |
 
 ### Presets
 
@@ -114,12 +113,13 @@ The fields depend on the mux type chosen in step 1. [Remux synchronization](Remu
 | **Audio delay** | Shifts the imported audio, in milliseconds. A positive value delays it, a negative value plays it earlier. |
 | **Subtitle delay** | Shifts the imported subtitles in the same way. |
 
-**With Automatic sync or Edit alignment**
+**With Automatic sync**
 
 ![Step 4: synchronization](images/remux-wizard-sync.png)
 
 | Field | What it does |
 |---|---|
+| **Check for a constant delay first** | For each episode, first looks for a single delay; episodes with a different edit go on to the scene-by-scene analysis. On by default. |
 | **Speed correction** | For releases with different frame rates, for example a PAL release at 25 fps and a film release at 23.976 fps. Choose the pair that matches *Source - Lang*, such as **Source 23.976 - Lang 25**. **None, same speed** is the default. |
 | **Source crop** | Pixels to ignore at the **Left**, **Right**, **Top** and **Bottom** edges of the Source picture while comparing frames: black bars, logos, burned-in captions. With every value at 0, RemuxForge detects the edges by itself. |
 | **Lang crop** | The same for the Lang picture. |
@@ -134,13 +134,15 @@ The speed list covers the conversions among 23.976, 24, 25 and 29.97 fps. Any ot
 
 | Field | What it does |
 |---|---|
-| **Process audio** | Which audio to convert: **None, audio unchanged**, **Lang only** (the imported audio) or **All** (Source audio too). Edit alignment, speed correction with imported audio and **Fill gaps with Source audio** reshape the audio, so they need **Lang only** or **All**; the field shows `*` and a note when this applies. |
+| **Process audio** | Which audio to convert: **None, audio unchanged**, **Only where needed** (with Automatic sync: the imported audio, only in the episodes where it has to be rewritten), **Lang only** (the imported audio) or **All** (Source audio too). Automatic sync and **Fill gaps with Source audio** work on the audio, so they need a choice other than **None**; the field shows `*` and a note when this applies. |
 | **Audio format** `*` | Format of the converted tracks: **FLAC** and **LPCM** keep the full quality, **AAC**, **OPUS** and **AC3** take less space. Bitrates and FLAC compression come from **Settings ▸ Audio**. |
 | **Reduce from 24 to 16 bit** | With FLAC or LPCM, converts 24-bit audio to 16-bit with high-quality resampling, for lighter files. |
 | **Gain** | **(none)**, **Peak normalization** or **Fixed gain**. |
 | **Peak target** | With peak normalization: the level of the loudest peak after processing, from -60 to 0 dB. -1 dB is a safe value. |
 | **Fixed gain** | With fixed gain: raises or lowers every converted track by the same amount, from -12 to +12 dB. |
 | **Fill gaps with Source audio** | Completes the parts where the imported audio is missing with the audio of the same scene from Source, so the result has no silent holes. |
+
+Choosing **Automatic sync** while **Process audio** is **None** sets it to **Only where needed**; choosing **Simple mux** turns **Only where needed** back into **None**. [Remux synchronization](Remux-Synchronization#the-audio-format-requirement) explains when the audio is rewritten.
 
 With **Fill gaps with Source audio** on:
 
@@ -163,7 +165,7 @@ Re-encoding takes much longer than a remux and changes the picture. Profiles are
 
 | Field | What it does |
 |---|---|
-| **Adapt subtitle canvas** | Adjusts position and size of the imported subtitles to the Source picture, for releases with different resolution or black bars. Available with Automatic sync and Edit alignment, which measure the picture. |
+| **Adapt subtitle canvas** | Adjusts position and size of the imported subtitles to the Source picture, for releases with different resolution or black bars. Available with Automatic sync, which measures the picture. |
 | **Copy chapters from Lang** | Uses the chapters of the Lang file in place of the Source ones, shifted with the same synchronization as the imported subtitles. |
 
 ## 6. Output and summary

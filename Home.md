@@ -28,7 +28,7 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Run it on a server or NAS | [Docker](Docker) |
 | Add a dub or subtitles from another release | [Remux wizard](Remux-Wizard) |
 | Analyze, check and write a Remux batch | [Remux workspace](Remux-Workspace) |
-| Choose between Simple mux, Automatic sync and Edit alignment | [Remux synchronization](Remux-Synchronization) |
+| Choose between Simple mux and Automatic sync | [Remux synchronization](Remux-Synchronization) |
 | Fix the alignment of one episode by hand | [EditMap editor](Remux-EditMap-Editor) |
 | Cut a disc into episodes, or trim an intro | [Split wizard](Split-Wizard) |
 | Review the cut plans and create the files | [Plan review and workspace](Split-Workspace) |

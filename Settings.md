@@ -19,7 +19,7 @@ The **Settings** menu holds the options that apply to every job. In the Remux ca
 
 When ffmpeg is missing, **[ Download ]** fetches a build for Windows or Linux and sets its path. On macOS, install it with Homebrew (`brew install ffmpeg-full`), as described in [Deploy](Deploy).
 
-**temp** is the folder for intermediate files. Audio processing and Edit alignment write large files there, and Remux, Split and Join parts write there the temporary MKV copy of each MP4, AVI or M2TS source they read, so a fast disk with plenty of free space speeds them up. By default it is the `temp` folder inside the data folder.
+**temp** is the folder for intermediate files. Audio processing and Deep Analysis write large files there, and Remux, Split and Join parts write there the temporary MKV copy of each MP4, AVI or M2TS source they read, so a fast disk with plenty of free space speeds them up. By default it is the `temp` folder inside the data folder.
 
 **OK** checks the paths and saves them.
 
@@ -90,14 +90,14 @@ The format itself is chosen per job, in the **Processing** step of the [Remux wi
 
 ![Advanced settings](images/settings-advanced.png)
 
-**Advanced Settings** has an **Analysis** section for the picture comparison of Automatic sync and Edit alignment.
+**Advanced Settings** has an **Analysis** section for the picture comparison of Automatic sync.
 
 | Field | What it does | Default |
 |---|---|---|
-| **Per-episode Deep Analysis diagnostics** | Saves the Edit alignment measurements of each episode. The **Diagnostics** button of the [Remux workspace](Remux-Workspace#the-detail-panel) downloads them as a ZIP. | Off |
+| **Per-episode Deep Analysis diagnostics** | Saves the Deep Analysis measurements of each episode. The **Diagnostics** button of the [Remux workspace](Remux-Workspace#the-detail-panel) downloads them as a ZIP. | Off |
 | **Hardware acceleration** | Decodes the video on the graphics card during analysis. Turning it on tests the methods ffmpeg offers on this machine; choose one in **Hardware backend**. | Off |
 | **Vision backend** | **CPU**, or **Vulkan** to run picture matching and frame fingerprints on the graphics card. Choosing Vulkan tests the device and shows its name. | CPU |
-| **Offset search radius** | How far, in milliseconds, Edit alignment looks for the matching frame around each point. From 5000 to 600000. A larger value finds scenes moved further apart and takes longer. | 120000 |
+| **Offset search radius** | How far, in milliseconds, Deep Analysis looks for the matching frame around each point. From 5000 to 600000. A larger value finds scenes moved further apart and takes longer. | 120000 |
 | **Minimum Deep Analysis coverage** | The share of the episode an EditMap must explain to be accepted. | 90% |
 
 When a test fails, the dialog shows the reason and returns the field to its previous choice: CPU for **Vision backend**, off for **Hardware acceleration**.
@@ -155,8 +155,8 @@ Contents:
 ├── translation-jobs/          AI subtitle translations in progress or finished
 ├── presets/metadata/          Metadata presets
 ├── temp/                      intermediate files (the default temp folder)
-├── deepanalysis-diagnostics/  Edit alignment diagnostics, when turned on
-└── framesync-diagnostics/     Automatic sync diagnostics, written by the CLI on request
+├── deepanalysis-diagnostics/  Deep Analysis diagnostics, when turned on
+└── framesync-diagnostics/     constant delay check diagnostics, written by the CLI on request
 ```
 
 The ffmpeg downloaded by **[ Download ]** is saved in the same folder. The WebUI and the CLI share the folder, so profiles, audio defaults and presets created in one are available in the other. Copying `.remux-forge` moves a complete configuration to another machine; then check **Tool paths**, which are specific to each machine.

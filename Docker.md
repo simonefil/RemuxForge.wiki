@@ -1,8 +1,13 @@
 # Docker
 
-The image `draknodd/remuxforge` runs the RemuxForge WebUI with every helper tool already installed: MKVToolNix, MediaInfo and an FFmpeg 9 GPL build. It also sets a UTF-8 locale and contains the Vulkan loader with the Mesa drivers. It is built for x64 hosts.
+Two images run RemuxForge with every helper tool already installed: MKVToolNix, MediaInfo and an FFmpeg 9 GPL build. Both set a UTF-8 locale and contain the Vulkan loader with the Mesa drivers and the Intel VA-API driver. They are built for x64 hosts and published with the same version tags.
 
-The image starts the WebUI on port `5000` and keeps its data in `/data`. For a first quick start, the single command in [Deploy](Deploy#6-docker) is enough. This page covers Compose, file ownership and graphics-card acceleration.
+| Image | Runs |
+|---|---|
+| `draknodd/remuxforge` | The WebUI, on port `5000` |
+| `draknodd/remuxforge-cli` | The [CLI](CLI), one job per container; see [CLI image](#cli-image) |
+
+Both keep their data in `/data`. For a first quick start, the single command in [Deploy](Deploy#6-docker) is enough. This page covers Compose, file ownership, graphics-card acceleration and the CLI image.
 
 ## Docker Compose
 
@@ -71,7 +76,7 @@ Two independent settings in **Settings ▸ Advanced settings ▸ Analysis** use 
 | Setting | What runs on the GPU |
 |---|---|
 | **Hardware acceleration** with a **Hardware backend** | FFmpeg video decoding while analyzing |
-| **Vision backend** set to Vulkan | Picture matching for Automatic sync, Edit alignment and speed correction |
+| **Vision backend** set to Vulkan | Picture matching for Automatic sync |
 
 Both start disabled. Each one tests the graphics card when you turn it on and stays enabled only when the test succeeds. Video encoding profiles use the software encoders.
 
@@ -104,6 +109,26 @@ or `--device /dev/dri:/dev/dri` with `docker run`.
 
 Then open **Settings ▸ Advanced settings** and enable the options you want. GPU passthrough applies to Docker Engine on a Linux host. On a Mac, the native WebUI or Desktop app uses the Mac's own graphics support; see [Settings](Settings#advanced-settings).
 
+## CLI image
+
+`draknodd/remuxforge-cli` runs one CLI command and exits. Everything after the image name is passed to the CLI, with the options described in [CLI](CLI):
+
+```bash
+docker run --rm --user 1000:1000 \
+  -v /path/to/config:/data \
+  -v /path/to/media:/media \
+  draknodd/remuxforge-cli --mode remux -s /media/Show.ENG -l /media/Show.ITA -t ita \
+  -d /media/out -da --constant-delay-first --audio-format flac
+```
+
+Without arguments, `docker run --rm draknodd/remuxforge-cli` prints the help.
+
+- **`/data`** works as in the WebUI image: the CLI creates `.remux-forge` there with its settings and temporary files. With `--user`, the volume is required and must be writable by that user, because the CLI writes its settings before anything else, even for `--help`.
+- **Shared settings:** mount the same config folder as the WebUI container to reuse its encoding profiles, audio defaults and advanced settings. Both images install the tools in the same paths.
+- **Paths** in the command are paths inside the container, as in [Paths inside the container](#paths-inside-the-container). A Metadata `--preset` file must be in a mounted folder too.
+- **Stopping a job:** `Ctrl+C` in a container started with `-it`, or `docker stop`, stops the job and removes its partial results and temporary files. Docker allows 10 seconds before it kills the container; give a longer job time to clean up with `--stop-timeout`, for example `docker run --rm --stop-timeout 60 ...`.
+- **GPU:** pass the graphics card with the same flags as the WebUI (`--gpus all -e NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics`, or `--device /dev/dri:/dev/dri`). The CLI has no options for the vision backend and hardware acceleration: it reads them from `appsettings.json`, set from the WebUI on a shared `/data` or by hand as `Advanced.VisionBackend` (`cpu` or `vulkan`), `Advanced.Ffmpeg.HardwareAcceleration` and `Advanced.Ffmpeg.HardwareAccelerationMethod`.
+
 ## Checking the image
 
 ```bash
@@ -114,6 +139,12 @@ docker exec remuxforge mediainfo --version
 
 Then open **Settings ▸ Tool paths** in RemuxForge: every tool shows `[OK]`.
 
+For the CLI image:
+
+```bash
+docker run --rm --entrypoint sh draknodd/remuxforge-cli -c 'mkvmerge --version; ffmpeg -version; mediainfo --version'
+```
+
 ## Updating
 
 ```bash
@@ -121,7 +152,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Settings and presets live in the `/data` volume and carry over to the new container.
+For the CLI image, `docker pull draknodd/remuxforge-cli`. Settings and presets live in the `/data` volume and carry over to the new container.
 
 ## Next
 

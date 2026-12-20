@@ -35,6 +35,7 @@ The reason appears below the message. Correct it and press **Retry**; a reinstal
 - **The scan finds nothing:** paths are the ones inside the container. With `-v /mnt/tank/media:/media`, type `/media/Series`.
 - **Permission denied when writing:** set `user:` to the UID and GID that own the media folders, and mount them writable.
 - **No hardware acceleration or Vulkan:** pass the graphics card (`--gpus all` for NVIDIA, `--device /dev/dri:/dev/dri` for Intel and AMD).
+- **The CLI image stops at once with a permission error on `/data/.remux-forge`:** with `--user`, mount a `/data` folder that this user can write.
 
 Details are on the [Docker](Docker) page.
 
@@ -64,25 +65,22 @@ The Lang file has no track that fits the **Tracks** step. Open **Language MediaI
 
 ### `Interlaced video in …`: FrameSync and Deep Analysis only work on progressive video
 
-Automatic sync and Edit alignment compare frames and refuse interlaced video. Use **Simple mux** with the delay set by hand. The same message with `cannot be read with MediaInfo` means MediaInfo failed on that file: check it in **Settings ▸ Tool paths**.
+Automatic sync compares frames and refuses interlaced video. Use **Simple mux** with the delay set by hand. The same message with `cannot be read with MediaInfo` means MediaInfo failed on that file: check it in **Settings ▸ Tool paths**.
 
-### Automatic sync fails
+### Automatic sync fails, or Deep Analysis coverage below the minimum
 
-A single delay fits only releases with the same cuts.
+An episode that the constant delay check cannot resolve goes on to Deep Analysis, so the reason in the **Detail** panel is usually the Deep Analysis one.
 
-- Different cuts: use **Edit alignment**.
 - Different black bars, logos or burned-in captions: set **Source crop** and **Lang crop**.
-- Very dark or static episodes: set the delay by hand in the **Delay** window.
-
-### Edit alignment coverage below the minimum
-
-Set the crops when the pictures differ at the edges, raise **Offset search radius** in [Settings](Settings#advanced-settings) when scenes moved far apart, or complete the map in the [EditMap editor](Remux-EditMap-Editor).
+- Scenes moved far apart: raise **Offset search radius** in [Settings](Settings#advanced-settings).
+- Map almost complete: add the missing operations in the [EditMap editor](Remux-EditMap-Editor).
+- Very dark or static episodes: use **Simple mux** and set the delay by hand.
 
 ### Audio out of sync after processing
 
 - Off by the same amount throughout: correct the **Delay** of the episode.
 - In sync at the start, drifting later: choose the right **Speed correction**, in the order *Source - Lang*.
-- In sync in some scenes only: use **Edit alignment** and check the map in the [EditMap editor](Remux-EditMap-Editor).
+- In sync in some scenes only: use **Automatic sync** and check the map in the [EditMap editor](Remux-EditMap-Editor).
 
 ### Silence at the start, at the end or in the inserts
 
@@ -134,8 +132,8 @@ These behaviors are known and accepted; the files are still written.
 
 ## Performance
 
-- **Slow analysis:** turn on **Hardware acceleration** and the **Vulkan** vision backend in [Settings](Settings#advanced-settings); use **Automatic sync** for releases with the same cuts.
-- **Slow processing:** **Keep original video** copies the video, and **Process audio** set to **Lang only** converts the imported tracks alone.
+- **Slow analysis:** turn on **Hardware acceleration** and the **Vulkan** vision backend in [Settings](Settings#advanced-settings); keep **Check for a constant delay first** on, so episodes with the same cuts skip the scene-by-scene analysis.
+- **Slow processing:** **Keep original video** copies the video; **Process audio** set to **Lang only** converts the imported tracks alone, and **Only where needed** converts them only in the episodes that change them.
 
 ## Reporting a problem
 

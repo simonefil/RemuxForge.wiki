@@ -30,7 +30,7 @@ RemuxForge works together with three free tools. Install them once:
 | Tool | What RemuxForge uses it for |
 |---|---|
 | MKVToolNix | Reading, writing and editing MKV files, and turning MP4, AVI and M2TS sources into MKV |
-| MediaInfo (the **CLI** package) | Reading track details, the frame rate mode and the scan type. Split, Automatic sync and Edit alignment do not start without it |
+| MediaInfo (the **CLI** package) | Reading track details, the frame rate mode and the scan type. Split and Automatic sync do not start without it |
 | FFmpeg | Comparing pictures, converting audio, re-encoding video |
 
 On Windows and Linux, RemuxForge downloads FFmpeg by itself the first time it needs it. On macOS, install it with Homebrew. The Docker image already contains all three tools.
@@ -131,7 +131,7 @@ docker run -d \
   draknodd/remuxforge:latest
 ```
 
-Open <http://localhost:5000> and pick your files under `/media`, the folder name they have inside the container. Docker Compose, file ownership and graphics-card acceleration are on the [Docker](Docker) page.
+Open <http://localhost:5000> and pick your files under `/media`, the folder name they have inside the container. Docker Compose, file ownership, graphics-card acceleration and the CLI image are on the [Docker](Docker) page.
 
 ## 7. First start
 

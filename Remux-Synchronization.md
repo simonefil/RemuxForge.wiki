@@ -6,25 +6,34 @@ The fields themselves are listed in [Remux wizard](Remux-Wizard). To edit an ana
 
 ## Choosing the mux type
 
-The first step of the wizard, **Preset and mux type**, offers three cards. Pick the one that matches how the two releases differ.
+The first step of the wizard, **Preset and mux type**, offers two cards.
 
 | Card | Use it when | What happens |
 |---|---|---|
 | **Simple mux** | The releases already line up, or you know the exact offset | Tracks are combined as they are. In **Synchronization** you enter an **Audio delay** and a **Subtitle delay** in milliseconds. |
-| **Automatic sync** | The releases have the same edit and differ only by a constant offset, for example a longer logo or extra black at the start | FrameSync compares the frames of the two versions, finds the constant delay, verifies it, and applies it to audio and subtitles. |
-| **Edit alignment** | The releases have different edits: cut or added scenes, different openings, endings or previews | Deep Analysis compares the versions scene by scene, finds the cuts and the added or removed scenes, and rebuilds the alignment of audio and subtitles. |
+| **Automatic sync** | The releases differ by a constant offset, or have different edits: cut or added scenes, different openings, endings or previews | Each episode is aligned on its own. With **Check for a constant delay first**, FrameSync looks for a single delay; an episode with a different edit goes on to Deep Analysis, which compares the versions scene by scene and rebuilds the alignment of audio and subtitles. |
 
-**Automatic sync** and **Edit alignment** measure the delay themselves, so their Synchronization step shows the analysis options in place of the manual delay fields. You can still fine-tune each episode afterwards with the **Delay** dialog.
+**Automatic sync** measures the delay itself, so its Synchronization step shows the analysis options in place of the manual delay fields. You can still fine-tune each episode afterwards with the **Delay** dialog.
 
-Start with **Simple mux** when you expect the releases to match, check the result, and switch to an analysis type when you see a real problem.
+Start with **Simple mux** when you expect the releases to match, check the result, and switch to **Automatic sync** when you see a real problem.
 
-**Automatic sync** and **Edit alignment** compare frames, so they work only on progressive video. A Source or Lang video that MediaInfo reports as interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed`) puts the episode in error with the reason; a DVD with soft pulldown, reported as `Progressive`, is progressive, and so is a video without a declared scan type. **Simple mux** copies any video as it is. Both analysis types need MediaInfo: without it the batch does not start, and a file whose scan type cannot be read goes in error.
+**Automatic sync** compares frames, so it works only on progressive video. A Source or Lang video that MediaInfo reports as interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed`) puts the episode in error with the reason; a DVD with soft pulldown, reported as `Progressive`, is progressive, and so is a video without a declared scan type. **Simple mux** copies any video as it is. Automatic sync needs MediaInfo: without it the batch does not start, and a file whose scan type cannot be read goes in error.
+
+## Check for a constant delay first
+
+**Check for a constant delay first** is on when you choose **Automatic sync**. For each episode, FrameSync measures the delay at nine points of the episode before any scene-by-scene analysis:
+
+- **constant delay found**: the delay is applied to audio and subtitles, and the episode needs no EditMap;
+- **no constant delay**: the points disagree, or the pictures cannot be compared reliably; the log records the reason and the episode goes on to Deep Analysis;
+- **FrameSync error**, for example FFmpeg failing: the episode goes in error and Deep Analysis does not start.
+
+Episodes with the same edit skip the slower scene-by-scene analysis, and one season can mix both kinds. The Deep column of the workspace shows *constant delay* for the episodes resolved this way. Turned off, every episode goes straight to Deep Analysis.
 
 ## Speed correction
 
 Some releases play at a different speed. The classic case is a 25 fps PAL transfer against a 23.976 fps film or NTSC release: the error grows steadily through the episode, until the audio is seconds off by the end.
 
-**Speed correction** is available with **Automatic sync** and **Edit alignment**. The dropdown offers **None, same speed** and twelve conversions between 23.976, 24, 25 and 29.97 frames per second, written as Source rate and Lang rate:
+**Speed correction** is available with **Automatic sync**. The dropdown offers **None, same speed** and twelve conversions between 23.976, 24, 25 and 29.97 frames per second, written as Source rate and Lang rate:
 
 | Source | Lang |
 |---|---|
@@ -33,27 +42,23 @@ Some releases play at a different speed. The classic case is a 25 fps PAL transf
 | 25 | 23.976, 24 or 29.97 |
 | 29.97 | 23.976, 24 or 25 |
 
-You choose the conversion; RemuxForge then checks visually that the two videos really line up at that speed, adapts the length of the imported audio, and finds the delay with the stretch applied. With **Edit alignment**, the speed becomes part of the scene-by-scene alignment.
+You choose the conversion; RemuxForge applies it to the Lang timeline while measuring. The constant delay check verifies the nine points with the stretch applied; Deep Analysis builds the scene-by-scene alignment at that speed.
 
-The conversion is applied to the imported audio, which is re-encoded at the new length, and to the subtitle timing. The video is untouched. Speed correction therefore requires an audio format, as described in [Audio format](#the-audio-format-requirement).
+The conversion is applied to the imported audio, which is re-encoded at the new length, and to the subtitle timing. The video is untouched.
 
 A custom factor, such as a fraction for an unusual transfer, can be set on the command line; see [CLI](CLI).
 
-## How Automatic sync works
+## How the constant delay check works
 
 FrameSync answers a single question: by how much is the Lang video shifted relative to the Source?
 
 1. **It aligns the pictures first.** The two releases may differ in resolution, black bars or a small shift. RemuxForge detects the black borders, matches distinctive details between frames, and works out which area of each picture shows the same image. It compares only that common area, so a different framing never looks like a different timing.
 2. **It finds a first estimate.** When both files have an audio track in the same language, the sound gives a quick first estimate. Otherwise matching frames from several points of the episode vote for the offset.
-3. **It verifies the estimate on the video.** At nine points spread across the episode, it compares a few seconds of frames at full frame rate. Every point must agree on the same offset. The median becomes the delay, and the average agreement becomes the confidence.
+3. **It verifies the estimate on the video.** At nine points spread across the episode, it compares a few seconds of frames at full frame rate. Every point that can be measured must agree on the same offset, and at least five must be measurable. The median becomes the delay, and the average agreement becomes the confidence.
 
-An estimate from the audio is accepted only after the frames confirm it.
+An estimate from the audio is accepted only after the frames confirm it. When the required delay changes part-way through the episode, the points disagree and the episode goes on to Deep Analysis.
 
-When the required delay changes part-way through the episode, the verification points disagree and FrameSync reports the problem, which is the signal to use **Edit alignment**.
-
-After analysis, the detail panel button **Verify synchronization** opens the EditMap editor in a verification view. It shows the Source and Lang frames and the audio side by side, with the measured delay applied, so you can check the result by eye. See [EditMap editor](Remux-EditMap-Editor).
-
-## How Edit alignment works
+## How Deep Analysis works
 
 Deep Analysis builds an **EditMap**: a list of operations that turns the Lang timeline into the Source timeline.
 
@@ -72,20 +77,24 @@ To build it, RemuxForge:
 
 When both files share an audio language, the audio helps choose the exact point inside a black transition and corrects any small constant offset of the imported audio.
 
-Edit alignment reads every frame of both videos, so it takes longer than Automatic sync. The result can be reviewed and adjusted in the timeline: the detail panel button **Change EditMap** opens the [EditMap editor](Remux-EditMap-Editor), where you can add, move and resize Cuts and Inserts and apply the corrected map.
+Deep Analysis reads every frame of both videos, so it takes longer than the constant delay check.
+
+Every analyzed episode can be reviewed and adjusted in the timeline: the detail panel button **Change EditMap** opens the [EditMap editor](Remux-EditMap-Editor), where you can add, move and resize Cuts and Inserts and apply the corrected map. An episode resolved with a constant delay opens with that delay and no operations.
 
 ## The audio format requirement
 
-Speed correction and Edit alignment change the length and the timeline of the imported audio, so the audio has to be rebuilt. In the **Processing** step:
+Automatic sync can change the length and the timeline of the imported audio, so it always needs an audio format. In the **Processing** step:
 
-- **Process audio** must be **Lang only** or **All**;
+- **Process audio** must be **Only where needed**, **Lang only** or **All**;
 - **Audio format** must be chosen: FLAC or LPCM keep the original quality, while AAC, Opus and AC3 take less space.
 
-Edit alignment always needs these settings. Speed correction needs them when the job imports Lang audio. The wizard marks the fields as required and explains why. **Fill gaps with Source audio** works on the audio too, so it needs the same two settings.
+**Only where needed** exists only with Automatic sync, and the wizard proposes it when you choose that card. It converts the Lang audio only in the episodes where it has to be rewritten: an EditMap with operations, a residual audio offset, speed correction, or gaps filled with Source audio. In the other episodes, typically those resolved with a constant delay, the imported audio goes into the result unchanged. **Lang only** converts the imported audio of every episode.
+
+**Fill gaps with Source audio** works on the audio too, so with **Simple mux** it needs **Lang only** or **All** and a format.
 
 ## Analysis crop
 
-Automatic sync and Edit alignment compare pictures, and they find the useful area of each picture on their own. **Source crop** and **Lang crop** let you tell them which edges to ignore while comparing frames: **Left**, **Right**, **Top** and **Bottom**, in pixels of the original frame.
+Automatic sync compares pictures, and finds the useful area of each picture on its own. **Source crop** and **Lang crop** let you tell it which edges to ignore while comparing frames: **Left**, **Right**, **Top** and **Bottom**, in pixels of the original frame.
 
 Use them for edges that the automatic detection cannot judge reliably, such as a burnt-in logo, unstable overscan, or a border that is not black. With every value at 0, RemuxForge detects the edges itself.
 
@@ -95,11 +104,11 @@ The crop affects only the comparison: the output video keeps its full picture.
 
 Image and styled subtitles carry their own coordinates. Subtitles made for a 4K release, or for a version with different black bars, end up in the wrong place on a 1080p Source.
 
-**Adapt subtitle canvas** moves and resizes the imported PGS, ASS/SSA and VobSub subtitles to fit the Source picture. It uses the geometry that Automatic sync or Edit alignment measured, so it is available with those two mux types. Each adapted track is checked before use. When a track cannot be adapted exactly, the original track is used and the log records why.
+**Adapt subtitle canvas** moves and resizes the imported PGS, ASS/SSA and VobSub subtitles to fit the Source picture. It uses the geometry that Automatic sync measured, so it is available with that mux type. Each adapted track is checked before use. When a track cannot be adapted exactly, the original track is used and the log records why.
 
 ## Fill gaps with Source audio
 
-The imported audio can cover less than the video: it starts late, ends early, or Edit alignment inserts gaps where the Source has extra scenes. **Fill gaps with Source audio** fills those parts with the audio of the same scene taken from the Source, so the result has no silences. The fields are described in [Remux wizard](Remux-Wizard#5-processing).
+The imported audio can cover less than the video: it starts late, ends early, or Deep Analysis inserts gaps where the Source has extra scenes. **Fill gaps with Source audio** fills those parts with the audio of the same scene taken from the Source, so the result has no silences. The fields are described in [Remux wizard](Remux-Wizard#5-processing).
 
 A threshold of a few hundred milliseconds fills real holes and leaves tiny gaps alone. In the EditMap editor, each filled Insert shows its own gain, which can be changed per operation.
 
@@ -115,7 +124,7 @@ Positive values delay the tracks; negative values move them earlier. Use this to
 
 - **Hardware acceleration** and **Hardware backend** decode the video with the GPU during analysis;
 - **Vision backend** runs the picture matching and frame fingerprints on the CPU or on a Vulkan GPU;
-- **Offset search radius** sets how far Edit alignment searches for matching frames;
+- **Offset search radius** sets how far Deep Analysis searches for matching frames;
 - **Minimum Deep Analysis coverage** sets how much of the episode an EditMap must explain;
 - **Per-episode Deep Analysis diagnostics** writes a detailed report for each analyzed episode.
 

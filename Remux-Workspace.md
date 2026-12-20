@@ -8,7 +8,7 @@ Before the first configuration the screen shows **Prepare a new remux** with a *
 
 ## Working through the list
 
-1. **Analyze**: **Analyze selected** (`F6`) or **Analyze all** (`F7`). RemuxForge reads the tracks of each pair, works out the final layout and, with Automatic sync or Edit alignment, measures the synchronization. This is the slow step when pictures are compared.
+1. **Analyze**: **Analyze selected** (`F6`) or **Analyze all** (`F7`). RemuxForge reads the tracks of each pair, works out the final layout and, with Automatic sync, measures the synchronization. This is the slow step when pictures are compared.
 2. **Review**: click an episode and read the **Detail** panel. **FINAL RESULT** lists the tracks of the finished file.
 3. **Process**: **Process selected** (`F9`) or **Process all** (`F10`) writes the results.
 
@@ -30,7 +30,7 @@ Episodes that have more than one file on the same side, and files that would wri
 | **Sub** | Subtitle languages of the result. |
 | **Delay** | Audio delay applied, in milliseconds. |
 | **Stretch** | Speed correction factor applied. |
-| **Deep** | Cut and insert operations of Edit alignment. *N proposed* means operations found but left unapplied. |
+| **Deep** | Cut and insert operations of Deep Analysis. *N proposed* means operations found but left unapplied; *constant delay* means the constant delay check resolved the episode. |
 | **Size** | Size of the Source file. |
 
 Audio, Sub, Delay, Stretch and Deep reach their final values after the analysis.
@@ -43,7 +43,7 @@ Audio, Sub, Delay, Stretch and Deep reach their final values after the analysis.
 | **Merge...** | Writing the result. |
 | **Encoding...** | Re-encoding the video with the chosen profile. |
 | **Done** | Finished. |
-| **Error** | Something failed: the reason is in the **Detail** panel and in the log. With Automatic sync or Edit alignment, this includes interlaced video and a file whose scan type MediaInfo cannot read. |
+| **Error** | Something failed: the reason is in the **Detail** panel and in the log. With Automatic sync, this includes interlaced video and a file whose scan type MediaInfo cannot read. |
 | **Skipped** | Left out of the batch: no matching Lang file, episode not recognized in the name, no Lang track for the chosen languages, or excluded with `F8`. |
 
 ## The Detail panel
@@ -57,7 +57,7 @@ Select an episode to see its full report. Sections appear as they become relevan
 | **SOURCE TRACKS TO KEEP** | The Source tracks that go into the result. |
 | **TRACKS TO IMPORT** | The tracks taken from Lang. |
 | **FINAL RESULT** | Audio and subtitle layout of the finished file. |
-| **SYNCHRONIZATION** | Delays, speed correction, the FrameSync offset with its confidence and checkpoints, the Edit alignment operations. |
+| **SYNCHRONIZATION** | Delays, speed correction, the FrameSync offset with its confidence and checkpoints, the Deep Analysis operations, or *Not needed: constant delay*. |
 | **AUDIO PROCESSING** | For each track, what is converted and why. |
 | **ENCODING** | Profile, size before and after, reduction and time. |
 | **PROCESSING TIMES** | Time of each stage. |
@@ -70,9 +70,9 @@ Select an episode to see its full report. Sections appear as they become relevan
 
 The panel has three buttons:
 
-- **Change EditMap** opens the [EditMap editor](Remux-EditMap-Editor), where you review and adjust the alignment of Lang against Source on a timeline. With Automatic sync the button reads **Verify synchronization** and opens the same view to check the measured delay.
+- **Change EditMap** opens the [EditMap editor](Remux-EditMap-Editor), where you review and adjust the alignment of Lang against Source on a timeline.
 - **Copy** copies the whole report.
-- **Diagnostics** downloads a ZIP with the Edit alignment measurements of the episode. It appears when **Per-episode Deep Analysis diagnostics** is on in [Settings ▸ Advanced settings](Settings#advanced-settings).
+- **Diagnostics** downloads a ZIP with the Deep Analysis measurements of the episode. It appears when **Per-episode Deep Analysis diagnostics** is on in [Settings ▸ Advanced settings](Settings#advanced-settings).
 
 ## Row menu
 

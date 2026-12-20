@@ -5,7 +5,7 @@ The EditMap editor shows how the Lang audio lines up with the Source video for o
 - a **Cut** removes a stretch of Lang that Source does not have;
 - an **Insert** adds a gap where Source has a scene that Lang lacks (filled with silence, or with Source audio when **Fill gaps with Source audio** is on).
 
-Edit alignment builds the EditMap automatically during analysis; the editor is where you review it and correct it. The concepts behind it are in [Remux synchronization](Remux-Synchronization).
+Deep Analysis builds the EditMap automatically during analysis; the editor is where you review it and correct it. The concepts behind it are in [Remux synchronization](Remux-Synchronization).
 
 ![EditMap editor](images/remux-editmap-editor.png)
 
@@ -13,7 +13,7 @@ Edit alignment builds the EditMap automatically during analysis; the editor is w
 
 Select an episode in the [Remux workspace](Remux-Workspace) and press **Change EditMap** in the **Detail** panel. It is available for pending, analyzed and failed episodes.
 
-With **Automatic sync**, the same button reads **Verify synchronization**: the editor opens in a view-only mode titled **FrameSync verification**, with the measured delay, so you can compare frames and audio and confirm the result.
+An episode resolved by the constant delay check opens with the measured delay and no operations: compare frames and audio to confirm it, or add the operations it needs.
 
 When the editor opens, RemuxForge indexes the frames of both files (**Indexing**, then **Ready**). The header shows resolution, aspect ratio and frame count of each file.
 

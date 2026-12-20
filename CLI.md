@@ -24,7 +24,7 @@ Download the CLI archive for your platform from the [releases page](https://gith
 | macOS x64 (Intel) | `RemuxForge-Cli-osx-x64.zip` |
 | macOS ARM64 (Apple Silicon) | `RemuxForge-Cli-osx-arm64.zip` |
 
-`SHA256SUMS` on the same page lists the checksum of every archive.
+`SHA256SUMS` on the same page lists the checksum of every archive. On a Docker host, the image `draknodd/remuxforge-cli` runs the CLI with every external tool installed; see [Docker](Docker#cli-image).
 
 Each archive contains a self-contained single-file executable, `RemuxForge.Cli` (`RemuxForge.Cli.exe` on Windows), so no .NET runtime is needed. The external tools (MKVToolNix, FFmpeg, MediaInfo) are the same ones the WebUI uses.
 
@@ -58,7 +58,7 @@ RemuxForge.Cli --mode remux|split|metadata [OPTIONS]
 
 - `--mode` is required and selects which option set is accepted. Its value is case-insensitive.
 - Running with no arguments prints the built-in help. So does `-h`, `--help` or `-?` anywhere on the line, whatever else is present.
-- Option names are case-insensitive and any number of leading dashes is accepted: `-fs`, `--fs`, `-FS` and `--framesync` are the same option.
+- Option names are case-insensitive and any number of leading dashes is accepted: `-da`, `--da`, `-DA` and `--deep-analysis` are the same option.
 - A value is always the next argument: `--audio-format flac`. Quote values that contain spaces.
 - A value can start with `-` when the next character is a digit, so negative numbers such as `-ad -1042` and `--audio-gain-db -3.5` work.
 - Options belong to their mode. An option from another mode is reported as `Unknown parameter`.
@@ -118,9 +118,9 @@ Exactly one of `-d` and `-o` is required.
 
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
-| `-fs` | `--framesync` | | Off | Measure one constant offset by visual frame comparison |
-| `-da` | `--deep-analysis` | | Off | Build an edit map for releases with different edits (cuts, inserts). With imported Language audio, requires `--audio-format` and a scope of `lang` or `all` |
-| | `--speed-correction` | `off`, `manual` | `off` | Speed correction mode. `none` and `disabled` are accepted for `off`. `manual` requires `--stretch-factor` |
+| `-da` | `--deep-analysis` | | Off | Automatic sync: build an edit map for releases with different edits (cuts, inserts). With imported Language audio, requires `--audio-format` and a scope of `lang`, `all` or `needed` |
+| | `--constant-delay-first` | | Off | With `-da`, check each episode for a constant delay with FrameSync first; the episodes without one go on to the edit map |
+| | `--speed-correction` | `off`, `manual` | `off` | Speed correction mode. `none` and `disabled` are accepted for `off`. `manual` requires `-da` and `--stretch-factor` |
 | | `--stretch-factor` | Factor | | Stretch factor applied to the Language timeline: any positive decimal or fraction, for example `1001/960`, `25025/24000`, `1.0427`. Sets `--speed-correction manual` |
 | | `--no-speed-correction` | | | Same as `--speed-correction off`; clears a factor given earlier on the line |
 | | `--analysis-crop-source-px` | `L:R:T:B` | None | Pixels cropped from the Source frames for visual matching only. Aliases: `--analysis-crop-source` |
@@ -128,12 +128,12 @@ Exactly one of `-d` and `-o` is required.
 | `-ad` | `--audio-delay` | ms | `0` | Manual audio offset in integer milliseconds, added to the automatic result |
 | `-sd` | `--subtitle-delay` | ms | `0` | Manual subtitle offset in integer milliseconds, added to the automatic result |
 
-- `-fs` and `-da` are mutually exclusive. Speed correction combines with either.
-- Speed correction renders the imported Language audio with FFmpeg, so with imported Language audio it requires `--audio-format` and a scope of `lang` or `all`. It verifies the given factor visually and resolves the constant offset.
+- `-da` with `--constant-delay-first` is the **Automatic sync** of the WebUI, where the check is on by default. An episode whose checkpoints agree gets that constant delay and no edit map; an episode without a constant delay goes on to the edit map; a FrameSync error puts the episode in error.
+- Speed correction applies the factor to the Language timeline: the constant delay check measures its checkpoints with it, and the edit map uses it as its stretch. The imported Language audio is rendered with FFmpeg at the new length.
 - Among `--speed-correction`, `--stretch-factor` and `--no-speed-correction`, the last one on the line decides the mode.
 - The UI offers twelve standard conversions (see [Remux synchronization](Remux-Synchronization)); the CLI takes any positive factor, which covers non-standard transfers.
 - A crop of `0:0:0:0` is the same as no crop.
-- `-fs` and `-da` work only on progressive video and need MediaInfo. An episode whose Source or Language video is interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed` in MediaInfo), or whose scan type MediaInfo cannot read, ends in error with the reason. Without `-fs` and `-da` the video is copied as it is.
+- `-da` works only on progressive video and needs MediaInfo. An episode whose Source or Language video is interlaced (`Interlaced`, `MBAFF`, `PAFF` or `Mixed` in MediaInfo), or whose scan type MediaInfo cannot read, ends in error with the reason. Without `-da` the video is copied as it is.
 
 ### Track filters
 
@@ -155,7 +155,7 @@ Exactly one of `-d` and `-o` is required.
 | | `--subtitle-canvas-rewrite` | | Off | Rewrite the geometry of imported PGS, ASS/SSA and VobSub subtitles to the Source canvas. Alias: `--sub-canvas-rewrite` |
 | | `--copy-lang-chapters` | | Off | Replace the Source chapters with the Language file's chapters, retimed with the same transformation as the imported subtitles (Deep Analysis edit map, stretch, subtitle delay) |
 
-- Canvas rewrite uses the geometry measured by FrameSync or Deep Analysis, so it takes effect together with `-fs` or `-da`. Without that geometry the log reports that the rewrite was skipped and the subtitles are muxed unchanged.
+- Canvas rewrite uses the geometry measured by FrameSync or Deep Analysis, so it takes effect together with `-da`. Without that geometry the log reports that the rewrite was skipped and the subtitles are muxed unchanged.
 - With `--copy-lang-chapters`, a Language file without chapters produces an output without chapters. The log reports how many chapters were copied, moved to a cut junction or dropped.
 
 ### Audio processing
@@ -163,13 +163,14 @@ Exactly one of `-d` and `-o` is required.
 | Short | Long | Value | Default | Description |
 |---|---|---|---|---|
 | | `--audio-format` | `flac`, `lpcm`, `aac`, `opus`, `ac3` | None | Target format of processed tracks |
-| | `--audio-scope` | `disabled`, `lang`, `all` | `disabled`, or `all` once a format is set | `lang` processes every imported Language track; `all` also processes the Source tracks kept in the output. Accepted aliases: `off`/`no` for `disabled`, `language` for `lang` |
+| | `--audio-scope` | `disabled`, `lang`, `all`, `needed` | `disabled`, or `all` once a format is set | `lang` processes every imported Language track; `all` also processes the Source tracks kept in the output; `needed`, with `-da`, processes the imported Language tracks only in the episodes that rewrite them. Accepted aliases: `off`/`no` for `disabled`, `language` for `lang` |
 | | `--audio-24-to-16` | | Off | Convert 24-bit audio to 16-bit with dither. FLAC and LPCM only |
 | | `--audio-peak-normalize` | | Off | Global multichannel peak normalization |
 | | `--audio-peak-target-db` | dB | `-1.0` | Normalization target, from `-60` to `0` |
 | | `--audio-gain-db` | dB | | Fixed gain applied to every processed track, from `-12` to `+12`, decimals allowed |
 
-- `--audio-format` without `--audio-scope` sets the scope to `all`. Give `--audio-scope lang` to limit processing to the imported tracks.
+- `--audio-format` without `--audio-scope` sets the scope to `all`, or to `needed` with `-da --constant-delay-first`. Give `--audio-scope lang` to limit processing to the imported tracks.
+- With `needed`, an episode rewrites the imported audio when its edit map has operations or a residual audio offset, with speed correction, or when Source fill has work on it. The other episodes, typically those resolved with a constant delay, keep the imported audio as it is.
 - `--audio-scope` other than `disabled` requires `--audio-format`.
 - Normalization, fixed gain and 24-to-16 require a format and an active scope.
 - `--audio-peak-normalize` and `--audio-gain-db` are mutually exclusive.
@@ -354,7 +355,7 @@ Both diagnostics flags write into the data directory, one set of files per episo
 | `--framesync-diagnostics` | `<data dir>/.remux-forge/framesync-diagnostics/` | `<name>.json` with the full result, plus `<name>-candidates.csv`, `<name>-points.csv`, `<name>-geometry.csv` |
 | `--deep-analysis-diagnostics` | `<data dir>/.remux-forge/deepanalysis-diagnostics/` | `<name>.json` with the result and the analysis settings in effect |
 
-- FrameSync diagnostics are written for every episode that has a FrameSync result, and accumulate across runs.
+- FrameSync diagnostics are written for every episode that has a FrameSync result, that is with `--constant-delay-first`, and accumulate across runs.
 - The Deep Analysis folder holds the diagnostics of the latest run: it is emptied at the start of every Remux scan. Deep Analysis diagnostics are also written when `Advanced.DeepAnalysis.DiagnosticsEnabled` is `true` in `appsettings.json`.
 - The console log prints the path of each file written.
 
@@ -419,7 +420,7 @@ Parsing reads the line left to right and stops at the first malformed option. Va
 | Delays, threshold and dB values are numbers | `Invalid value for <option>: ...` |
 | `--speed-correction` is `off` or `manual` | `Invalid speed-correction mode: ...` |
 | `--audio-format` is `flac`, `lpcm`, `aac`, `opus` or `ac3` | `Invalid audio format: ...` |
-| `--audio-scope` is `disabled`, `lang` or `all` | `Invalid audio scope: ...` |
+| `--audio-scope` is `disabled`, `lang`, `all` or `needed` | `Invalid audio scope: ...` |
 | `--audio-source-fill-modes` contains only `start`, `end`, `insert-silence` | `Invalid audio-source-fill mode: ...` |
 | `--snap` is `off`, `before`, `after` or `nearest` | `--snap must be one of: off, before, after, nearest` |
 | `--split-quality` is an integer | `--split-quality must be an integer` |
@@ -430,11 +431,12 @@ Parsing reads the line left to right and stops at the first malformed option. Va
 |---|
 | `--source` and `--target-language` are required |
 | Exactly one of `--destination` and `--overwrite` |
-| `--framesync` and `--deep-analysis` are mutually exclusive |
 | `--sub-only` and `--audio-only` are mutually exclusive |
-| `--speed-correction manual` requires a valid `--stretch-factor` (positive decimal or fraction) |
+| `--constant-delay-first` requires `--deep-analysis` |
+| `--speed-correction manual` requires `--deep-analysis` and a valid `--stretch-factor` (positive decimal or fraction) |
 | `--audio-scope` other than `disabled` requires `--audio-format` |
-| Speed correction and Deep Analysis with imported Language audio require `--audio-format` and a scope of `lang` or `all` |
+| `--audio-scope needed` requires `--deep-analysis` |
+| Deep Analysis with imported Language audio requires `--audio-format` and a scope of `lang`, `all` or `needed` |
 | `--audio-24-to-16` is for `flac` and `lpcm` |
 | Normalization, fixed gain and 24-to-16 require a format and an active scope |
 | `--audio-peak-target-db` is between `-60` and `0` |
@@ -489,29 +491,28 @@ RemuxForge.Cli --mode remux -s "/media/Series.ENG" -l "/media/Series.ITA" -t ita
 RemuxForge.Cli --mode remux -s "/media/Series" -l "/media/Series.SUBS" -t ita -d "/media/out" -so
 ```
 
-**Constant offset, measured by FrameSync:**
+**Automatic sync, as in the WebUI** (constant delay where possible, edit map elsewhere, imported audio converted only where needed):
 
 ```bash
-RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" -fs
+RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
+  -da --constant-delay-first --audio-format flac
 ```
 
 **PAL to film speed difference (Source 23.976, Language 25):**
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
-  --stretch-factor 1001/960 \
-  --audio-format flac --audio-scope lang
+  -da --constant-delay-first --stretch-factor 1001/960 --audio-format flac
 ```
 
 **Free stretch factor for a non-standard transfer** (CLI only; any positive decimal or fraction):
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
-  --stretch-factor 1.0005 -fs \
-  --audio-format flac --audio-scope lang
+  -da --constant-delay-first --stretch-factor 1.0005 --audio-format flac
 ```
 
-**Different edits, with Deep Analysis:**
+**Different edits, with Deep Analysis on every episode:**
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
@@ -545,14 +546,14 @@ RemuxForge.Cli --mode remux -s "/media/Source" -l "/media/IT" -t ita -d "/media/
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/1080p" -l "/media/720p" -t ita -d "/media/out" \
-  -fs --subtitle-canvas-rewrite
+  -da --constant-delay-first --audio-format flac --subtitle-canvas-rewrite
 ```
 
 **Take the chapters from the Language release:**
 
 ```bash
 RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
-  -fs --copy-lang-chapters
+  -da --constant-delay-first --audio-format flac --copy-lang-chapters
 ```
 
 **Non-standard episode numbering:**
@@ -592,13 +593,15 @@ RemuxForge.Cli --mode remux -s "/media/Series" -l "/media/IT" -t ita -o
 **Single pair of files:**
 
 ```bash
-RemuxForge.Cli --mode remux -s "/media/EN/Movie.mkv" -l "/media/IT/Film.mkv" -t ita -d "/media/out" -fs
+RemuxForge.Cli --mode remux -s "/media/EN/Movie.mkv" -l "/media/IT/Film.mkv" -t ita -d "/media/out" \
+  -da --constant-delay-first --audio-format flac
 ```
 
 **Dry run before committing a season:**
 
 ```bash
-RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" -fs -n
+RemuxForge.Cli --mode remux -s "/media/EN" -l "/media/IT" -t ita -d "/media/out" \
+  -da --constant-delay-first --audio-format flac -n
 ```
 
 **Collect diagnostics for a bad sync result:**
@@ -608,7 +611,7 @@ RemuxForge.Cli --mode remux -s "/media/EN/S01E05.mkv" -l "/media/IT/S01E05.mkv" 
   -da --audio-format flac --audio-scope lang --deep-analysis-diagnostics
 ```
 
-Attach the JSON from `.remux-forge/deepanalysis-diagnostics/` to the bug report. For FrameSync, use `-fs --framesync-diagnostics` and attach the files from `.remux-forge/framesync-diagnostics/`.
+Attach the JSON from `.remux-forge/deepanalysis-diagnostics/` to the bug report. For the constant delay check, use `-da --constant-delay-first --framesync-diagnostics` and attach the files from `.remux-forge/framesync-diagnostics/`.
 
 ### Split
 
@@ -729,7 +732,8 @@ RemuxForge.Cli --mode metadata --source "/media/Series" --preset "./audio-titles
 ```bash
 for dir in /media/EN/*/; do
   name=$(basename "$dir")
-  RemuxForge.Cli --mode remux -s "$dir" -l "/media/IT/$name" -t ita -d "/media/out/$name" -fs
+  RemuxForge.Cli --mode remux -s "$dir" -l "/media/IT/$name" -t ita -d "/media/out/$name" \
+    -da --constant-delay-first --audio-format flac
 done
 ```
 
@@ -745,7 +749,7 @@ REMUXFORGE_LOG_FILE=/var/log/remuxforge.log \
 
 ### Console output
 
-Messages go to the console in color. Remux mode prints a banner, the effective configuration, the per-episode analysis and merge log, a detailed report (Source, Language and result tables with delay, FrameSync, Deep, speed and merge columns) and a summary with the counts of processed, skipped, unmatched, track-less, sync-failed and failed files. Split prints the plan of each file and the progress of each segment. Metadata prints one line per file.
+Messages go to the console in color. Remux mode prints a banner, the effective configuration, the per-episode analysis and merge log, a detailed report (Source, Language and result tables with delay, FrameSync, FrameSync confidence, Deep and merge columns) and a summary with the counts of processed, skipped, unmatched, track-less, sync-failed and failed files. Split prints the plan of each file and the progress of each segment. Metadata prints one line per file.
 
 ### Log file
 

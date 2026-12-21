@@ -31,7 +31,7 @@ The **Rename** card renames video files on disk with a stack of rename methods: 
 
 ![Rename completed](images/bulk-rename-result.png)
 
-The list stays on the renamed files: each row takes its new name, and the next methods start from it. A file that was not renamed keeps its name and shows the reason in **New name**. The log lists every file with its outcome, for example *Renamed Summerland.S01E01.WEB-DL.AAC2.0.x264-WH.mkv to /Volumes/Video/Summerland/Season 01/Summerland - S01E01 - Pilot (1) [504p AVC].mkv*, and a notification sums up the batch: *4 renamed*, or *3 renamed, 1 not renamed*.
+The list stays on the renamed files: each row takes its new name, and the next methods start from it. A file that was not renamed keeps its name; once the stack no longer gives it a new name, **New name** shows the reason in its place. The log lists every file with its outcome, the reason included for the files not renamed, for example *Renamed Summerland.S01E01.WEB-DL.AAC2.0.x264-WH.mkv to /Volumes/Video/Summerland/Season 01/Summerland - S01E01 - Pilot (1) [504p AVC].mkv*, and a notification sums up the batch: *4 renamed*, or *3 renamed, 1 not renamed*.
 
 When at least one file is renamed, the stack empties, ready for the next job.
 

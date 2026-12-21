@@ -9,6 +9,7 @@ RemuxForge prepares MKV files for your library. The home screen shows one card p
 - **Track extraction** saves audio and subtitle tracks of MKV, MP4, AVI and TS files as separate files.
 - **Add tracks** adds an external audio or subtitle file to each video of a list, without re-encoding.
 - **AI subtitle translation** translates SRT, ASS and SSA subtitles of a series with a shared glossary, then lets you review every line.
+- **Project** takes a series (or a movie) from the starting files to the final file in one path: it matches the episodes, synchronizes the audio and subtitles of another edition, translates subtitles with AI, writes the catalog metadata and gives the files their final name.
 
 RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browser, in Docker, and from the command line. Desktop and WebUI share the same interface, which this wiki describes.
 
@@ -47,6 +48,7 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Translate the subtitles of a series with AI | [AI subtitle translation](Subtitle-Translation) |
 | Build and approve the glossary of a translation | [Translation glossary](Subtitle-Translation-Glossary) |
 | Translate, review and export the subtitles | [Translation and review](Subtitle-Translation-Review) |
+| Take a whole season from the starting files to the final files in one path | [Project](Project) |
 | Change tools, audio quality, encoding profiles, AI, TheTVDB and TMDB keys | [Settings](Settings) |
 | Script RemuxForge | [CLI](CLI) |
 | Look up a language code, a codec name, a field | [Codec and language reference](Codec-and-Language-Reference) · [Metadata reference](Metadata-Reference) |

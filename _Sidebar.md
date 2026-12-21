@@ -42,6 +42,10 @@
 - [Glossary](Subtitle-Translation-Glossary)
 - [Translation and review](Subtitle-Translation-Review)
 
+## Project mode
+
+- [Project](Project)
+
 ## Reference
 
 - [Settings](Settings)

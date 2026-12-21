@@ -6,7 +6,7 @@ RemuxForge has one window. It opens on the home screen, where each tool is a car
 
 ![Home](images/home-cards.png)
 
-The home screen lists the cards in this order: **Remux**, **Split**, **Metadata**, **Video→MKV**, **Track extraction**, **Add tracks**, **AI subtitle translation**. Each card shows its icon, its name and one line on what it does.
+The home screen lists the cards in this order: **Remux**, **Split**, **Metadata**, **Video→MKV**, **Track extraction**, **Add tracks**, **AI subtitle translation**, **Project**. Each card shows its icon, its name and one line on what it does.
 
 - Click a card, or focus it and press `Enter` or `Space`, to open it.
 - The card you opened last carries the **Last used** badge.

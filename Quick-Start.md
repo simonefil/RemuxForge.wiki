@@ -59,6 +59,7 @@ More: [Metadata workspace](Metadata-Workspace) · [Preset editor](Metadata-Prese
 - [Track extraction](Track-Extraction): save audio and subtitles as separate files
 - [Add tracks](Add-Tracks): add a subtitle or audio file to each episode
 - [AI subtitle translation](Subtitle-Translation): translate the subtitles of a series
+- [Project](Project): take a series from the starting files to the final files in one path
 
 ## Next
 

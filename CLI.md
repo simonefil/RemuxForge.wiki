@@ -772,10 +772,12 @@ In Remux mode the file is emptied at the start of each scan, so it holds the log
 | `0` | Help printed; the job completed; a dry run completed |
 | `1` | Invalid arguments or validation failure |
 | `1` | Remux: initialization failed (missing mkvmerge, missing folder, required tool unavailable) |
+| `1` | Remux: at least one episode ended in error or failed synchronization (`Errors` or `Sync failed` in the summary) |
+| `130` | Remux: interrupted with Ctrl+C (or `docker stop` on the CLI image) |
 | `1` | Split: no input files, or at least one file failed |
 | `1` | Metadata: the preset failed to load or validate, or at least one file failed |
 
-In Remux mode, once initialization succeeds the exit code is `0` and the outcome of each episode is reported in the summary (`Processed`, `Skipped`, `No match`, `No tracks`, `Sync failed`, `Errors`). A script that needs per-episode results reads the summary or the log file. In Metadata mode, files skipped for an existing output or a collision are reported as warnings.
+In Remux mode the outcome of each episode is reported in the summary (`Processed`, `Skipped`, `No match`, `No tracks`, `Sync failed`, `Errors`); the exit code is `1` as soon as one episode counts under `Errors` or `Sync failed`. A script that needs per-episode results reads the summary or the log file. In Metadata mode, files skipped for an existing output or a collision are reported as warnings.
 
 ## Next
 

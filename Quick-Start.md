@@ -49,15 +49,16 @@ More: [Split wizard](Split-Wizard) · [Plan review and workspace](Split-Workspac
 4. Press **Analyze** (`F6`). The **Changes** column shows how many edits each file receives; open a file's **Simulation detail** to see every value before and after.
 5. Press **Apply selected** (`F9`) on one file and check it. Then press **Apply all** (`F10`).
 
-To rename the files themselves, press **Advanced rename** (`F11`).
+To rename the files themselves, use the [Rename](Bulk-Rename) card.
 
-More: [Metadata workspace](Metadata-Workspace) · [Preset editor](Metadata-Presets) · [Create preset with AI](Metadata-AI-Preset) · [Advanced rename](Bulk-Rename)
+More: [Metadata workspace](Metadata-Workspace) · [Preset editor](Metadata-Presets) · [Create preset with AI](Metadata-AI-Preset)
 
 ## Other tools
 
 - [Video→MKV](Video-to-MKV): turn MP4, AVI and TS files into MKV
 - [Track extraction](Track-Extraction): save audio and subtitles as separate files
 - [Add tracks](Add-Tracks): add a subtitle or audio file to each episode
+- [Rename](Bulk-Rename): rename files in bulk, also after the episodes of a series and into one folder per season
 - [AI subtitle translation](Subtitle-Translation): translate the subtitles of a series
 - [Project](Project): take a series from the starting files to the final files in one path
 

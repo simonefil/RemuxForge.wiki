@@ -47,7 +47,7 @@ The credentials, the model, the reasoning level and **Max rounds** of the preset
 
 ![TVDB and TMDB settings](images/settings-tvdb-tmdb.png)
 
-**TVDB and TMDB** holds the API keys used by [Match with TVDB / TMDB](Metadata-TVDB-TMDB) and by the TVDB / TMDB method of [Advanced rename](Bulk-Rename#tvdb--tmdb). RemuxForge has no keys of its own: each user enters theirs.
+**TVDB and TMDB** holds the API keys used by [Match with TVDB / TMDB](Metadata-TVDB-TMDB) and by the TVDB / TMDB method of [Rename](Bulk-Rename#tvdb--tmdb). RemuxForge has no keys of its own: each user enters theirs.
 
 | Field | What it does |
 |---|---|

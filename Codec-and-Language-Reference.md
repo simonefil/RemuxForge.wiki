@@ -113,7 +113,7 @@ Default: `S(\d+)E(\d+)`
 
 Tips for patterns that pair every episode:
 
-- Use the same digits on both sides. IDs compare as text, so `S01E05` (`01_05`) and `S01E5` (`01_5`) are different episodes. Align the names with [Advanced rename](Bulk-Rename), or adjust the pattern.
+- Use the same digits on both sides. IDs compare as text, so `S01E05` (`01_05`) and `S01E5` (`01_5`) are different episodes. Align the names with [Rename](Bulk-Rename), or adjust the pattern.
 - Anchor the number. `(\d{3})` on `Show.1080p.105.mkv` captures `108` from `1080p`. Tie the number to a separator, a prefix or a suffix, as in `\.(\d{3})\.mkv`.
 - Check that the pattern fits both releases. The **Files and matching** step lists each pair with its status, so after changing the pattern **Reread files and tracks** shows the result immediately.
 

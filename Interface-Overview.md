@@ -6,7 +6,7 @@ RemuxForge has one window. It opens on the home screen, where each tool is a car
 
 ![Home](images/home-cards.png)
 
-The home screen lists the cards in this order: **Remux**, **Split**, **Metadata**, **Video→MKV**, **Track extraction**, **Add tracks**, **AI subtitle translation**, **Project**. Each card shows its icon, its name and one line on what it does.
+The home screen lists the cards in this order: **Remux**, **Split**, **Metadata**, **Video→MKV**, **Track extraction**, **Add tracks**, **Rename**, **AI subtitle translation**, **Project**. Each card shows its icon, its name and one line on what it does.
 
 - Click a card, or focus it and press `Enter` or `Space`, to open it.
 - The card you opened last carries the **Last used** badge.
@@ -42,7 +42,7 @@ The wizards of Remux and Split combine steps 1 and 2: their last button applies 
 
 ## Menus
 
-The tables below list the menus of Remux, Split and Metadata. The commands of the other cards are on their own pages: [Video→MKV](Video-to-MKV), [Track extraction](Track-Extraction), [Add tracks](Add-Tracks), [AI subtitle translation](Subtitle-Translation#commands).
+The tables below list the menus of Remux, Split and Metadata. The commands of the other cards are on their own pages: [Video→MKV](Video-to-MKV), [Track extraction](Track-Extraction), [Add tracks](Add-Tracks), [Rename](Bulk-Rename#commands), [AI subtitle translation](Subtitle-Translation#commands).
 
 ### Remux
 
@@ -65,7 +65,7 @@ The tables below list the menus of Remux, Split and Metadata. The commands of th
 | Menu | Items |
 |---|---|
 | **File** | Clear (`Ctrl+L`) · Load preset... (`F3`) |
-| **Actions** | Manual edit... (`F4`) · Scan input (`F5`) · Analyze (`F6`) · Apply selected (`F9`) · Apply all (`F10`) · Advanced rename (`F11`) · Stop (`F12`) |
+| **Actions** | Manual edit... (`F4`) · Scan input (`F5`) · Analyze (`F6`) · Apply selected (`F9`) · Apply all (`F10`) · Stop (`F12`) |
 | **Settings** | Tool paths · AI · TVDB and TMDB |
 
 The Metadata toolbar also has **Create preset with AI** and **From TVDB / TMDB…**.
@@ -98,7 +98,6 @@ The Metadata toolbar also has **Create preset with AI** and **From TVDB / TMDB�
 | `F8` | Skip/Unskip | Exclude / include | |
 | `F9` | Process selected | Split selected | Apply selected |
 | `F10` | Process all | Split all | Apply all |
-| `F11` | | | Advanced rename |
 | `F12` | Stop | Stop | Stop |
 | `Ctrl+L` | | | Clear |
 | `Enter` | Opens the row menu | Opens the row menu | |

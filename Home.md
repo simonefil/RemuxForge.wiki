@@ -4,10 +4,11 @@ RemuxForge prepares MKV files for your library. The home screen shows one card p
 
 - **Remux** adds the dub or the subtitles of another release to the release you keep, and lines them up even when the two versions have different speeds or different cuts.
 - **Split** cuts a file into episodes or parts, trims it, or joins parts into one file. Audio, subtitles and chapters follow every cut, and variable frame rate timing is preserved.
-- **Metadata** sets titles, languages, flags and tags across a whole library with reusable presets, fills titles, synopsis, IDs and covers from TheTVDB or TMDB, edits single files by hand, chapters included, and renames files in bulk. You see every change before it is written.
+- **Metadata** sets titles, languages, flags and tags across a whole library with reusable presets, fills titles, synopsis, IDs and covers from TheTVDB or TMDB, edits single files by hand, chapters included. You see every change before it is written.
 - **Video→MKV** turns MP4, AVI and TS files into MKV with the same tracks, without re-encoding.
 - **Track extraction** saves audio and subtitle tracks of MKV, MP4, AVI and TS files as separate files.
 - **Add tracks** adds an external audio or subtitle file to each video of a list, without re-encoding.
+- **Rename** renames video files in bulk with a stack of methods, names from TheTVDB or TMDB and technical data such as resolution and codecs, and can sort them into folders. You see every new name before anything is renamed.
 - **AI subtitle translation** translates SRT, ASS and SSA subtitles of a series with a shared glossary, then lets you review every line.
 - **Project** takes a series (or a movie) from the starting files to the final file in one path: it matches the episodes, synchronizes the audio and subtitles of another edition, translates subtitles with AI, writes the catalog metadata and gives the files their final name.
 
@@ -41,7 +42,7 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Have a preset written from a description | [Create preset with AI](Metadata-AI-Preset) |
 | Edit one file by hand, chapters included | [Manual edit](Metadata-Manual-Edit) |
 | Write episode titles, synopsis and cover from TheTVDB or TMDB | [Match with TVDB / TMDB](Metadata-TVDB-TMDB) |
-| Rename a folder of files, also after the episodes of a series | [Advanced rename](Bulk-Rename) |
+| Rename a folder of files, also after the episodes of a series | [Rename](Bulk-Rename) |
 | Turn MP4, AVI or TS files into MKV | [Video→MKV](Video-to-MKV) |
 | Save the audio or subtitles of a video as separate files | [Track extraction](Track-Extraction) |
 | Add a subtitle or audio file to each episode | [Add tracks](Add-Tracks) |

@@ -1,6 +1,6 @@
 # Match with TVDB / TMDB
 
-**From TVDB / TMDB…** (toolbar of the [Metadata workspace](Metadata-Workspace)) matches the scanned files to a series or a movie on [TheTVDB](https://thetvdb.com) or [TMDB](https://www.themoviedb.org), then writes titles, synopsis, IDs, dates, numbers, genres, people and the cover into the files. The same match also feeds the **TVDB / TMDB** method of [Advanced rename](Bulk-Rename#tvdb--tmdb).
+**From TVDB / TMDB…** (toolbar of the [Metadata workspace](Metadata-Workspace)) matches the scanned files to a series or a movie on [TheTVDB](https://thetvdb.com) or [TMDB](https://www.themoviedb.org), then writes titles, synopsis, IDs, dates, numbers, genres, people and the cover into the files. The **TVDB / TMDB** method of the [Rename](Bulk-Rename#tvdb--tmdb) card opens the same dialog to name the files after the episodes.
 
 One match covers one title: a series, or a movie. Every value is shown before and after in the preview, and the files are written only when you press **Apply**.
 
@@ -151,7 +151,7 @@ The changes are recorded under the rule name `TVDB / TMDB: <title>`. After writi
 
 ## Next
 
-- [Advanced rename](Bulk-Rename#tvdb--tmdb): renaming the files from the same match
+- [Rename](Bulk-Rename#tvdb--tmdb): renaming the files after the episodes
 - [Settings](Settings#tvdb-and-tmdb): API keys and default language
 - [Metadata reference](Metadata-Reference#managed-tags): the tags written
 - [Metadata workspace](Metadata-Workspace): scanning and the output settings

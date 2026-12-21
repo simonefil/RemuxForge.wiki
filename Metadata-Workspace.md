@@ -14,7 +14,7 @@ Analysis and apply are two separate steps. **Analyze** computes every change wit
 4. Select a file and read the **Pipeline simulation result**, or open **Simulation detail** for the full field-by-field view.
 5. Run **Apply selected** (`F9`) for the selected file or **Apply all** (`F10`) for every analyzed file.
 
-For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags, track order and chapters directly: see [Manual edit](Metadata-Manual-Edit). To fill titles, synopsis, IDs and cover from TheTVDB or TMDB, use **From TVDB / TMDB…**: see [Match with TVDB / TMDB](Metadata-TVDB-TMDB). To rename the files themselves, use **Advanced rename** (`F11`): see [Advanced rename](Bulk-Rename).
+For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags, track order and chapters directly: see [Manual edit](Metadata-Manual-Edit). To fill titles, synopsis, IDs and cover from TheTVDB or TMDB, use **From TVDB / TMDB…**: see [Match with TVDB / TMDB](Metadata-TVDB-TMDB). To rename the files themselves, use the [Rename](Bulk-Rename) card.
 
 ## Commands
 
@@ -29,7 +29,6 @@ For one-off edits on a single file, **Manual edit...** (`F4`) edits fields, tags
 | **Analyze** | `F6` | **Analyze** | Runs the active preset on every scanned file. |
 | **Apply selected** | `F9` | | Writes the analyzed changes of the selected file. |
 | **Apply all** | `F10` | | Writes the analyzed changes of every file. |
-| **Advanced rename** | `F11` | **Rename** | Opens [Advanced rename](Bulk-Rename) on the scanned files. |
 | **Stop** | `F12` | | Stops the running scan, analysis or apply. |
 
 `Up`, `Down`, `Home` and `End` move the selection in the files table. `Escape` closes the open dialog.
@@ -144,5 +143,5 @@ To apply a preset from scripts, see [CLI](CLI).
 - [Create preset with AI](Metadata-AI-Preset): generating a preset from a description
 - [Manual edit](Metadata-Manual-Edit): editing one file by hand, including chapters
 - [Match with TVDB / TMDB](Metadata-TVDB-TMDB): writing the data of a series or a movie from TheTVDB or TMDB
-- [Advanced rename](Bulk-Rename): renaming the scanned files
+- [Rename](Bulk-Rename): renaming the files, also after the episodes of a series
 - [Metadata reference](Metadata-Reference): fields, operators, tags and functions

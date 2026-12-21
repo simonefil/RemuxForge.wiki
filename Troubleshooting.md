@@ -53,7 +53,7 @@ The saved method no longer works with the current ffmpeg or driver: choose anoth
 
 ### No matched pairs
 
-The **Matching pattern** must find the same episode ID in Source and Lang names. `S01E05` and `S01E5` give different IDs: align the names with [Advanced rename](Bulk-Rename) or adjust the pattern ([examples](Codec-and-Language-Reference#episode-matching-patterns)). Check **Include subfolders** too, and that the files are MKV, MP4, AVI or M2TS.
+The **Matching pattern** must find the same episode ID in Source and Lang names. `S01E05` and `S01E5` give different IDs: align the names with [Rename](Bulk-Rename) or adjust the pattern ([examples](Codec-and-Language-Reference#episode-matching-patterns)). Check **Include subfolders** too, and that the files are MKV, MP4, AVI or M2TS.
 
 ### `Several Source files for the same episode` or `Several files would write the same output`
 

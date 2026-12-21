@@ -28,13 +28,13 @@
 - [Create preset with AI](Metadata-AI-Preset)
 - [Manual edit](Metadata-Manual-Edit)
 - [Match with TVDB / TMDB](Metadata-TVDB-TMDB)
-- [Advanced rename](Bulk-Rename)
 
 ## Tools
 
 - [Video→MKV](Video-to-MKV)
 - [Track extraction](Track-Extraction)
 - [Add tracks](Add-Tracks)
+- [Rename](Bulk-Rename)
 
 ## AI subtitle translation
 

@@ -181,7 +181,7 @@ The **Summary** lists mux type, files, import and keep choices, synchronization,
 
 **Confirm and scan** applies the configuration and fills the episode list. When some pairs need attention, the wizard shows the warnings and stays open with **Close**. Continue on [Remux workspace](Remux-Workspace).
 
-Output files keep the Source file names, with the `.mkv` extension. To rename them afterwards, use [Advanced rename](Bulk-Rename).
+Output files keep the Source file names, with the `.mkv` extension. To rename them afterwards, use [Rename](Bulk-Rename).
 
 ## Next
 

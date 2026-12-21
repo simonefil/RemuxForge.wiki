@@ -42,7 +42,7 @@
 - [Glossary](Subtitle-Translation-Glossary)
 - [Translation and review](Subtitle-Translation-Review)
 
-## Project mode
+## Project
 
 - [Project](Project)
 
@@ -54,7 +54,7 @@
 - [Metadata reference](Metadata-Reference)
 - [Troubleshooting](Troubleshooting)
 
-## Project
+## Development
 
 - [Internals](Internals)
 - [Development](Development)

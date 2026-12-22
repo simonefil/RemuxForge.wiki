@@ -316,7 +316,7 @@ Cell states: **Pending**, **Running**, **Analyzed** (analysis done, waiting for 
 
 **3.** When a choice of yours is needed the state becomes **Action required** (1). In this example the automatic sync of Lang 1 finished on both episodes: with **AUTO remux** off the cells stay **Analyzed** (2), waiting for your check. Under the stopped episode there is the reason (3): S01E10 has no file in Lang 2. With a translation the project also stops here for the glossary (see [AI translation](#ai-translation)). **Proceed** (4) starts the project again; it stays disabled until the glossary is approved and, when the translation is paused, the same button is called **Resume**.
 
-![Action required](images/project-c7-03-attende-te.png)
+![Action required](images/project-c7-03-intervento-richiesto.png)
 
 **4.** **Actions** on each row opens the episode commands: **Change EditMap** to check or change the automatic sync (with **Simple mux** the item is **Delay**), **Repeat**, exclude it from a Lang or **Exclude episode**. With a translation there is also **Open in Translation**.
 

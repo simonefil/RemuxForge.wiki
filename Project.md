@@ -304,7 +304,7 @@ Translation uses the AI service set up in [**Settings ▸ AI**](Settings#ai). Wi
 
 ## 7 · Run
 
-Cell states: **Pending**, **Running**, **Analyzed** (analysis done, waiting for you to check it), **Done**, **Done with warnings**, **Waiting for you**, **In error**, **Excluded**, **Superseded** (you changed a setting: the step will be done again).
+Cell states: **Pending**, **Running**, **Analyzed** (analysis done, waiting for you to check it), **Done**, **Done with warnings**, **Action required**, **In error**, **Excluded**, **Superseded** (you changed a setting: the step will be done again).
 
 **1.** In **Continuation** (1): with **AUTO remux** off the project stops after synchronization, so you can check it; with **AUTO translation** off it stops for the glossary and for the translation review. The table (2) has one episode per row and one step per column. Click **Start** (3) at the top left (or press `F10`).
 
@@ -314,9 +314,9 @@ Cell states: **Pending**, **Running**, **Analyzed** (analysis done, waiting for 
 
 ![Running](images/project-c7-02-in-corso.png)
 
-**3.** When a choice of yours is needed the state becomes **Waiting for you** (1). In this example the automatic sync of Lang 1 finished on both episodes: with **AUTO remux** off the cells stay **Analyzed** (2), waiting for your check. Under the stopped episode there is the reason (3): S01E10 has no file in Lang 2. With a translation the project also stops here for the glossary (see [AI translation](#ai-translation)). **Proceed** (4) starts the project again; it stays disabled until the glossary is approved and, when the translation is paused, the same button is called **Resume**.
+**3.** When a choice of yours is needed the state becomes **Action required** (1). In this example the automatic sync of Lang 1 finished on both episodes: with **AUTO remux** off the cells stay **Analyzed** (2), waiting for your check. Under the stopped episode there is the reason (3): S01E10 has no file in Lang 2. With a translation the project also stops here for the glossary (see [AI translation](#ai-translation)). **Proceed** (4) starts the project again; it stays disabled until the glossary is approved and, when the translation is paused, the same button is called **Resume**.
 
-![Waiting for you](images/project-c7-03-attende-te.png)
+![Action required](images/project-c7-03-attende-te.png)
 
 **4.** **Actions** on each row opens the episode commands: **Change EditMap** to check or change the automatic sync (with **Simple mux** the item is **Delay**), **Repeat**, exclude it from a Lang or **Exclude episode**. With a translation there is also **Open in Translation**.
 
@@ -350,7 +350,7 @@ Cell states: **Pending**, **Running**, **Analyzed** (analysis done, waiting for 
 
 The example translates the Italian subtitles of one episode into English, with **AUTO translation** off: the project stops twice, for the glossary and for the review. With **AUTO translation** on it does not stop: it approves the glossary by itself and closes the review by itself, unless untranslated cues are left.
 
-**11.** After **Start** the project prepares the subtitle and the AI reads it to propose a glossary: names, recurring terms, characters. Then it stops: the translation cell is **Waiting for you** (1) and under the episode there is the reason «glossary to approve» (2). Until the glossary is approved **Proceed** stays disabled. Click **Glossary** in the translation cell (3), or **Actions ▸ Open in Translation**.
+**11.** After **Start** the project prepares the subtitle and the AI reads it to propose a glossary: names, recurring terms, characters. Then it stops: the translation cell is **Action required** (1) and under the episode there is the reason «glossary to approve» (2). Until the glossary is approved **Proceed** stays disabled. Click **Glossary** in the translation cell (3), or **Actions ▸ Open in Translation**.
 
 ![Glossary to approve](images/project-ct-04-glossario-attesa.png)
 

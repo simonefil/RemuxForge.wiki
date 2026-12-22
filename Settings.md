@@ -1,6 +1,6 @@
 # Settings
 
-The **Settings** menu holds the options that apply to every job. In the Remux card it shows **Tool paths**, **AI**, **TVDB and TMDB**, **Audio**, **Advanced settings** and **Encoding profiles**; on the home screen and in the other cards it shows **Tool paths**, **AI** and **TVDB and TMDB**. The settings are shared by all cards, so a change made in one card applies everywhere.
+The **Settings** menu holds the options that apply to every job. In the Remux card it shows **Tool paths**, **AI**, **TVDB and TMDB**, **Notifications**, **Audio**, **Advanced settings** and **Encoding profiles**; on the home screen and in the other cards it shows **Tool paths**, **AI**, **TVDB and TMDB** and **Notifications**. The settings are shared by all cards, so a change made in one card applies everywhere.
 
 **Theme** and **Language** have their own menus in the menu bar.
 
@@ -66,6 +66,45 @@ Both keys are free, with attribution, which RemuxForge shows in **Help ▸ Info*
 - **TMDB**: with a [themoviedb.org](https://www.themoviedb.org) account, open your account settings, follow the API link and register for a key, accepting the terms of use. TMDB suggests a desktop browser for the request. The same page shows the API Read Access Token, which RemuxForge accepts in place of the key.
 
 The settings are saved as plain text in `media-catalog-settings.json` in the data folder; on macOS and Linux only your user can read the file.
+
+## Notifications
+
+![Notifications settings](images/settings-notifications.png)
+
+**Notifications** sends a message when a long job finishes, ends with errors or needs you, so you can leave the computer while it runs. RemuxForge sends it to an [Apprise API](https://github.com/caronc/apprise-api) server, which forwards it to the services you use: e-mail, Telegram, Discord, ntfy, Pushover and the other services supported by [Apprise](https://github.com/caronc/apprise). To run the server next to RemuxForge in Docker, see [Docker](Docker#notifications-with-apprise).
+
+| Field | What it does |
+|---|---|
+| **Enable notifications** | Turns the sending on. |
+| **Apprise URL:** | The address of the server followed by `/notify/` and the key of an Apprise configuration, for example `http://apprise:8000/notify/remuxforge`. |
+| **Username:** and **Password:** | The Basic Auth credentials of the server, when it has `APPRISE_AUTH_REQUIRED=yes`. A saved password shows "Saved: type a new one to replace it", and **Remove** empties it. |
+| **Events:** | Which outcome of which job sends a notification. All of them start ticked. |
+
+The services that receive the message are the ones saved on the Apprise server under that key. RemuxForge sends the message without tags, so Apprise delivers it to the URLs of the configuration that have no tag.
+
+| Job | Finished | Errors | Action required |
+|---|---|---|---|
+| **Remux · analysis** | Analysis of the batch done, every episode ready to mux. | Episodes in error, or the analysis stopped by an error. | Episodes with a map to review in the [EditMap editor](Remux-EditMap-Editor). |
+| **Remux · mux** | Every episode of the batch done. | Episodes failed, or the mux stopped by an error. | |
+| **AI translation** | AI review done: the translation is ready for your review. | Translation paused by the usage limit, or stopped by an access or service error. | Glossary to approve, or files blocked. |
+| **Project** | Run finished. | Run finished with stuck episodes, or stopped by an error. | The run stopped in the **Action required** state. |
+
+Each operation sends one message, with up to 10 episodes listed by name. **Stop** never sends a notification. In a [Project](Project), the commands on a single episode (**Repeat** and the other episode actions) send no notification, and the translations started by the run are reported by the Project itself.
+
+**Send test notification** sends a message with the values in the dialog, saved or not. The outcome appears under the button:
+
+| Outcome | Meaning |
+|---|---|
+| Notification sent | The server accepted the message. |
+| The Apprise server denies access | Wrong or missing **Username** and **Password** (HTTP 401 or 403). |
+| Key not found on the Apprise server | The key at the end of the URL has no configuration on the server (HTTP 404). |
+| Apprise did not deliver to every service | At least one service of the configuration failed, or no URL of the configuration is untagged (HTTP 424). |
+| Request rejected by the Apprise server: check the Apprise URL | HTTP 400. |
+| The Apprise server answered with status *N* | Any other HTTP status. |
+| Apprise server unreachable | Wrong address or port, or server stopped; the error follows the message. |
+| The Apprise URL must start with http:// or https:// | The URL has another scheme. |
+
+**Save** stores the settings; **Cancel** leaves them as they were. They are saved as plain text in `notification-settings.json` in the data folder; on macOS and Linux only your user can read the file.
 
 ## Audio
 
@@ -151,6 +190,7 @@ Contents:
 ├── appsettings.json           every setting on this page, plus the remux presets
 ├── ai-credentials.json        AI connection, preset wizard model and Max rounds
 ├── media-catalog-settings.json  TheTVDB and TMDB keys, default language
+├── notification-settings.json  Apprise URL, server credentials, events
 ├── translation-projects/      AI subtitle translation projects
 ├── translation-jobs/          AI subtitle translations in progress or finished
 ├── presets/metadata/          Metadata presets

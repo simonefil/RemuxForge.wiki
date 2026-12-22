@@ -50,7 +50,7 @@ RemuxForge runs as a desktop app on Windows and macOS, as a WebUI in your browse
 | Build and approve the glossary of a translation | [Translation glossary](Subtitle-Translation-Glossary) |
 | Translate, review and export the subtitles | [Translation and review](Subtitle-Translation-Review) |
 | Take a whole season from the starting files to the final files in one path | [Project](Project) |
-| Change tools, audio quality, encoding profiles, AI, TheTVDB and TMDB keys | [Settings](Settings) |
+| Change tools, audio quality, encoding profiles, AI, TheTVDB and TMDB keys, notifications | [Settings](Settings) |
 | Script RemuxForge | [CLI](CLI) |
 | Look up a language code, a codec name, a field | [Codec and language reference](Codec-and-Language-Reference) · [Metadata reference](Metadata-Reference) |
 | Solve a problem | [Troubleshooting](Troubleshooting) |

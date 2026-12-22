@@ -7,7 +7,7 @@ Two images run RemuxForge with every helper tool already installed: MKVToolNix, 
 | `draknodd/remuxforge` | The WebUI, on port `5000` |
 | `draknodd/remuxforge-cli` | The [CLI](CLI), one job per container; see [CLI image](#cli-image) |
 
-Both keep their data in `/data`. For a first quick start, the single command in [Deploy](Deploy#6-docker) is enough. This page covers Compose, file ownership, graphics-card acceleration and the CLI image.
+Both keep their data in `/data`. For a first quick start, the single command in [Deploy](Deploy#6-docker) is enough. This page covers Compose, file ownership, notifications, graphics-card acceleration and the CLI image.
 
 ## Docker Compose
 
@@ -68,6 +68,31 @@ sudo chown -R 1000:1000 /path/to/config
 The image sets `REMUXFORGE_PORT=5000` and `REMUXFORGE_DATA_DIR=/data`, and leaves `REMUXFORGE_LOG_FILE` unset. Every variable is described in [CLI](CLI#environment-variables).
 
 Point `REMUXFORGE_LOG_FILE` into a mounted folder, for example `/data/remuxforge.log`, to keep the log across restarts.
+
+## Notifications with Apprise
+
+[Notifications](Settings#notifications) go through an [Apprise API](https://github.com/caronc/apprise-api) server. The official image `caronc/apprise` runs it in the same Compose file:
+
+```yaml
+services:
+  remuxforge:
+    image: draknodd/remuxforge:latest
+    # ... as in Docker Compose above
+
+  apprise:
+    image: caronc/apprise:latest
+    container_name: apprise
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - /path/to/apprise:/config
+```
+
+`/config` keeps the Apprise configurations. Open `http://<host>:8000`, create a configuration with a key, for example `remuxforge`, and add the URLs of the services to notify, without tags.
+
+In RemuxForge, **Settings ▸ Notifications ▸ Apprise URL** is `http://apprise:8000/notify/<key>`, for example `http://apprise:8000/notify/remuxforge`: inside the Compose network the container name `apprise` reaches the server. The `ports:` mapping serves only the Apprise web page from other devices.
 
 ## GPU acceleration for analysis
 
